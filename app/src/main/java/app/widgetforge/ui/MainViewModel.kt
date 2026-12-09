@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.widgetforge.data.Bindings
 import app.widgetforge.data.CatalogRepository
+import app.widgetforge.BuildConfig
+import app.widgetforge.data.AppUpdater
 import app.widgetforge.data.DeviceLocation
 import app.widgetforge.data.WeatherLocation
 import app.widgetforge.data.WeatherStore
@@ -41,7 +43,15 @@ data class UiState(
     val weatherPlace: String? = null,
     /** Demande le choix de la source météo (après l'installation d'un widget météo). */
     val askSource: Boolean = false,
-)
+    /** Nouvelle version de WidgetForge publiée sur GitHub. */
+    val appUpdate: AppUpdater.Release? = null,
+    val appUpdateProgress: Float? = null,
+    val checkingApp: Boolean = false,
+) {
+    /** Widgets installés dont le catalogue propose une version plus récente. */
+    val updatable: List<CatalogEntry>
+        get() = catalog.filter { e -> installed.any { it.id == e.id && it.version < e.version } }
+}
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = CatalogRepository(app)
@@ -60,6 +70,52 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         reloadLocal()
         refresh()
+        checkAppUpdate(manual = false)
+    }
+
+    fun checkAppUpdate(manual: Boolean) {
+        viewModelScope.launch {
+            _state.update { it.copy(checkingApp = true) }
+            try {
+                val r = AppUpdater.latest(repository.repo)
+                val newer = r?.takeIf { AppUpdater.isNewer(it) }
+                _state.update { it.copy(appUpdate = newer) }
+                if (manual && newer == null) say("WidgetForge est à jour (${BuildConfig.VERSION_NAME})")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (manual) say("Vérification impossible : ${e.message}")
+            } finally {
+                _state.update { it.copy(checkingApp = false) }
+            }
+        }
+    }
+
+    fun installAppUpdate() {
+        val r = _state.value.appUpdate ?: return
+        if (_state.value.appUpdateProgress != null) return
+        val app = getApplication<Application>()
+        if (!AppUpdater.canInstall(app)) {
+            say("Autorisez WidgetForge à installer des applications, puis touchez à nouveau « Mettre à jour »")
+            AppUpdater.openInstallPermission(app)
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(appUpdateProgress = 0f) }
+            try {
+                AppUpdater.install(app, r) { p -> _state.update { s -> s.copy(appUpdateProgress = p) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                say("Échec de la mise à jour : ${e.message}")
+            } finally {
+                _state.update { it.copy(appUpdateProgress = null) }
+            }
+        }
+    }
+
+    fun updateAll() {
+        _state.value.updatable.forEach { install(it) }
     }
 
     fun reloadLocal() {

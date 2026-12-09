@@ -139,7 +139,12 @@ private fun MainScreen(vm: MainViewModel) {
                 )
                 TabRow(selectedTabIndex = tab) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Catalogue") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Installés (${s.installed.size})") })
+                    val upd = s.updatable.size
+                    Tab(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        text = { Text(if (upd > 0) "Installés (${s.installed.size}) · $upd ⬆" else "Installés (${s.installed.size})") },
+                    )
                 }
             }
         },
@@ -147,13 +152,20 @@ private fun MainScreen(vm: MainViewModel) {
     ) { pad ->
         PullToRefreshBox(
             isRefreshing = s.loading,
-            onRefresh = { vm.refresh(); vm.reloadLocal() },
+            onRefresh = { vm.refresh(); vm.reloadLocal(); vm.checkAppUpdate(manual = false) },
             modifier = Modifier.padding(pad).fillMaxSize(),
         ) {
             if (tab == 0) {
-                CatalogTab(s, onInstall = vm::install)
+                CatalogTab(s, onInstall = vm::install, onAppUpdate = vm::installAppUpdate)
             } else {
-                InstalledTab(s, onPin = vm::pin, onDelete = { confirmDelete = it })
+                InstalledTab(
+                    s,
+                    onPin = vm::pin,
+                    onDelete = { confirmDelete = it },
+                    onUpdate = vm::install,
+                    onUpdateAll = vm::updateAll,
+                    onAppUpdate = vm::installAppUpdate,
+                )
             }
         }
     }
@@ -166,6 +178,8 @@ private fun MainScreen(vm: MainViewModel) {
             onSearchCity = vm::searchCity,
             onPickCity = vm::setCity,
             onUseDevice = askDeviceLocation,
+            onCheckApp = { vm.checkAppUpdate(manual = true) },
+            onAppUpdate = { showSettings = false; vm.installAppUpdate() },
         )
     }
 
@@ -209,9 +223,33 @@ private fun Grid(content: androidx.compose.foundation.lazy.grid.LazyGridScope.()
     )
 }
 
+private fun androidx.compose.foundation.lazy.grid.LazyGridScope.appUpdateBanner(s: UiState, onAppUpdate: () -> Unit) {
+    val r = s.appUpdate ?: return
+    item(span = { GridItemSpan(maxLineSpan) }) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("WidgetForge ${r.versionName} est disponible", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Version actuelle : ${BuildConfig.VERSION_NAME}" + if (r.size > 0) " · ${formatBytes(r.size)}" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                val p = s.appUpdateProgress
+                if (p != null) {
+                    CircularProgressIndicator(progress = { p }, modifier = Modifier.size(32.dp))
+                } else {
+                    Button(onClick = onAppUpdate) { Text("Mettre à jour") }
+                }
+            }
+        }
+    }
+}
+
 @Composable
-private fun CatalogTab(s: UiState, onInstall: (CatalogEntry) -> Unit) {
+private fun CatalogTab(s: UiState, onInstall: (CatalogEntry) -> Unit, onAppUpdate: () -> Unit) {
     Grid {
+        appUpdateBanner(s, onAppUpdate)
         s.error?.let { err ->
             item(span = { GridItemSpan(maxLineSpan) }) {
                 InfoCard("Catalogue indisponible", "$err\n\nDépôt : ${s.repo} (${s.branch}). Tirez vers le bas pour réessayer.")
@@ -258,8 +296,31 @@ private fun CatalogTab(s: UiState, onInstall: (CatalogEntry) -> Unit) {
 }
 
 @Composable
-private fun InstalledTab(s: UiState, onPin: (WidgetSpec) -> Unit, onDelete: (WidgetSpec) -> Unit) {
+private fun InstalledTab(
+    s: UiState,
+    onPin: (WidgetSpec) -> Unit,
+    onDelete: (WidgetSpec) -> Unit,
+    onUpdate: (CatalogEntry) -> Unit,
+    onUpdateAll: () -> Unit,
+    onAppUpdate: () -> Unit,
+) {
+    val updatable = s.updatable
     Grid {
+        appUpdateBanner(s, onAppUpdate)
+        if (updatable.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (updatable.size == 1) "1 widget a une mise à jour" else "${updatable.size} widgets ont une mise à jour",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Button(onClick = onUpdateAll, enabled = updatable.none { it.id in s.busy }) { Text("Tout mettre à jour") }
+                    }
+                }
+            }
+        }
         item(span = { GridItemSpan(maxLineSpan) }) {
             InfoCard(
                 "Ajouter un widget",
@@ -272,6 +333,8 @@ private fun InstalledTab(s: UiState, onPin: (WidgetSpec) -> Unit, onDelete: (Wid
         }
         items(s.installed, key = { it.id }) { spec ->
             val placed = s.placed[spec.id] ?: 0
+            val newer = updatable.firstOrNull { it.id == spec.id }
+            val busy = s.busy[spec.id]
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     PreviewFrame(spec)
@@ -284,6 +347,18 @@ private fun InstalledTab(s: UiState, onPin: (WidgetSpec) -> Unit, onDelete: (Wid
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (newer != null) {
+                                Text(
+                                    "Mise à jour disponible : v${newer.version}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        if (busy != null) {
+                            CircularProgressIndicator(progress = { busy }, modifier = Modifier.size(28.dp))
+                        } else if (newer != null) {
+                            Button(onClick = { onUpdate(newer) }) { Text("Mettre à jour") }
                         }
                         IconButton(onClick = { onDelete(spec) }) { Icon(Icons.Filled.Delete, contentDescription = "Supprimer") }
                         FilledTonalButton(onClick = { onPin(spec) }) {
@@ -328,6 +403,8 @@ private fun SettingsDialog(
     onSearchCity: (String) -> Unit,
     onPickCity: (WeatherLocation) -> Unit,
     onUseDevice: () -> Unit,
+    onCheckApp: () -> Unit,
+    onAppUpdate: () -> Unit,
 ) {
     var repo by remember { mutableStateOf(s.repo) }
     var branch by remember { mutableStateOf(s.branch) }
@@ -381,9 +458,13 @@ private fun SettingsDialog(
                     TextButton(onClick = { requestGlassAccess(ctx) }) { Text("Autoriser le flou du fond d'écran") }
                 }
                 Text("Version de l'app : ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = {
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${s.repo}/releases/latest")))
-                }) { Text("Télécharger la dernière version de l'app") }
+                if (s.appUpdate != null) {
+                    TextButton(onClick = onAppUpdate) { Text("Installer WidgetForge ${s.appUpdate.versionName}") }
+                } else {
+                    TextButton(onClick = onCheckApp, enabled = !s.checkingApp) {
+                        Text(if (s.checkingApp) "Vérification…" else "Vérifier les mises à jour de l'app")
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = { onSave(repo, branch) }) { Text("Enregistrer") } },
