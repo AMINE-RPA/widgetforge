@@ -66,6 +66,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.widgetforge.BuildConfig
 import app.widgetforge.data.WeatherLocation
+import app.widgetforge.render.Glass
+import android.os.Build
+import android.provider.Settings
+import androidx.lifecycle.lifecycleScope
+import app.widgetforge.widget.WidgetUpdater
+import kotlinx.coroutines.launch
 import app.widgetforge.spec.CatalogEntry
 import app.widgetforge.spec.WidgetSpec
 
@@ -78,9 +84,17 @@ class MainActivity : ComponentActivity() {
         setContent { ForgeTheme { MainScreen(vm) } }
     }
 
+    private var glassAccess: Boolean? = null
+
     override fun onResume() {
         super.onResume()
         vm.reloadLocal()
+        // Autorisation du flou accordée (ou retirée) : on redessine les widgets.
+        val now = Glass.hasAccess(this)
+        if (glassAccess != null && glassAccess != now) {
+            lifecycleScope.launch { WidgetUpdater.refreshAll(applicationContext) }
+        }
+        glassAccess = now
     }
 }
 
@@ -263,6 +277,17 @@ private fun InfoCard(title: String, body: String) {
     }
 }
 
+private fun requestGlassAccess(ctx: android.content.Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}"))
+        runCatching { ctx.startActivity(intent) }.onFailure {
+            ctx.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+        }
+    } else {
+        (ctx as? android.app.Activity)?.requestPermissions(arrayOf(android.Manifest.permission.READ_EXTERNAL_STORAGE), 42)
+    }
+}
+
 @Composable
 private fun SettingsDialog(
     s: UiState,
@@ -298,6 +323,19 @@ private fun SettingsDialog(
                 }
                 OutlinedTextField(value = repo, onValueChange = { repo = it }, label = { Text("Dépôt GitHub (propriétaire/nom)") }, singleLine = true)
                 OutlinedTextField(value = branch, onValueChange = { branch = it }, label = { Text("Branche") }, singleLine = true)
+                val glassOk = remember { Glass.hasAccess(ctx) }
+                Text("Effet verre flouté", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (glassOk) {
+                        "Activé : le fond d'écran est flouté derrière les widgets en verre. Après avoir placé ou déplacé un widget, touchez-le une fois pour aligner le flou."
+                    } else {
+                        "Pour flouter votre fond d'écran derrière le widget, Android exige l'autorisation « Accès à tous les fichiers » (utilisée uniquement pour lire le fond d'écran). Sans elle, le verre reprend les couleurs du fond d'écran."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (!glassOk) {
+                    TextButton(onClick = { requestGlassAccess(ctx) }) { Text("Autoriser le flou du fond d'écran") }
+                }
                 Text("Version de l'app : ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = {
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${s.repo}/releases/latest")))

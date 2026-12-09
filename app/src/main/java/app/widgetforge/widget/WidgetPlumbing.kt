@@ -36,7 +36,10 @@ class ForgeWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
-        appWidgetIds.forEach { Bindings.remove(context, it) }
+        appWidgetIds.forEach {
+            Bindings.remove(context, it)
+            app.widgetforge.render.Glass.forget(context, it)
+        }
         RefreshScheduler.sync(context)
     }
 

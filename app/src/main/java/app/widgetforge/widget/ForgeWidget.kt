@@ -24,6 +24,7 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
 import app.widgetforge.render.SunArc
+import app.widgetforge.render.Glass
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -114,7 +115,7 @@ private fun tapAction(context: Context, tap: String?, appWidgetId: Int): Action?
     return tapIntent(context, tap, appWidgetId)?.let { actionStartActivity(it) }
 }
 
-private fun tapIntent(context: Context, tap: String, appWidgetId: Int): Intent? {
+internal fun tapIntent(context: Context, tap: String, appWidgetId: Int): Intent? {
     val intent = when {
         tap == "app" -> Intent(context, MainActivity::class.java)
         tap == "config" -> return configIntent(context, appWidgetId)
@@ -156,11 +157,21 @@ private fun SpecContent(spec: WidgetSpec, appWidgetId: Int, counter: Int) {
     // Fond rendu en bitmap à la taille réelle : dégradés et coins arrondis identiques sur toutes les versions d'Android.
     val density = context.resources.displayMetrics.density
     val f = min(density * 0.75f, 900f / max(wDp, hDp))
-    val bg = BackgroundPainter.bitmap(spec.background, (wDp * f).toInt(), (hDp * f).toInt(), spec.radius * f)
+    val glass = spec.background.type == "glass"
+    val bg = if (glass) {
+        Glass.bitmap(context, spec.background, (wDp * f).toInt(), (hDp * f).toInt(), spec.radius * f, appWidgetId, f)
+    } else {
+        BackgroundPainter.bitmap(spec.background, (wDp * f).toInt(), (hDp * f).toInt(), spec.radius * f)
+    }
 
     var modifier = GlanceModifier.fillMaxSize()
     if (bg != null) modifier = modifier.background(ImageProvider(bg), ContentScale.FillBounds)
-    tapAction(context, spec.tap, appWidgetId)?.let { modifier = modifier.clickable(it) }
+    if (glass) {
+        // Passe par TapActivity : récupère la position du widget (pour aligner le flou) puis ouvre la cible.
+        modifier = modifier.clickable(actionStartActivity(TapActivity.intent(context, appWidgetId, spec.tap)))
+    } else {
+        tapAction(context, spec.tap, appWidgetId)?.let { modifier = modifier.clickable(it) }
+    }
 
     val ctx = Ctx(context, spec, scale, appWidgetId, counter, wDp - 2 * spec.padding * scale)
     Box(modifier = modifier.padding((spec.padding * scale).dp), contentAlignment = Alignment.Center) {

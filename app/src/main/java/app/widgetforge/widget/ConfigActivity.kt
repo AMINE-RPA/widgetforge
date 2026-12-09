@@ -50,6 +50,7 @@ class ConfigActivity : ComponentActivity() {
             finish()
             return
         }
+        intent?.sourceBounds?.let { app.widgetforge.render.Glass.saveBounds(this, appWidgetId, it) }
         val current = Bindings.get(this, appWidgetId)
 
         setContent {

@@ -49,6 +49,7 @@ import app.widgetforge.render.Colors
 import app.widgetforge.render.Dynamic
 import app.widgetforge.render.Images
 import app.widgetforge.render.SunArc
+import app.widgetforge.render.Glass
 import androidx.compose.ui.platform.LocalDensity
 import app.widgetforge.spec.Background
 import app.widgetforge.spec.Node
@@ -79,10 +80,19 @@ fun WidgetPreview(spec: WidgetSpec, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.aspectRatio(ratio)) {
         val scale = maxWidth.value / spec.design.width
         val radius = spec.radius * scale
+        val glass = spec.background.type == "glass"
+        if (glass) {
+            val ctx = LocalContext.current
+            val d = LocalDensity.current.density
+            val wPx = (maxWidth.value * d).toInt()
+            val hPx = (maxHeight.value * d).toInt()
+            val bmp = remember(wPx, hPx, spec.id, spec.version) { Glass.bitmap(ctx, spec.background, wPx, hPx, radius * d, null, d) }
+            if (bmp != null) Image(bmp.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                .drawBehind { drawBg(spec.background, radius * density) }
+                .drawBehind { if (!glass) drawBg(spec.background, radius * density) }
                 .padding((spec.padding * scale).dp),
             contentAlignment = Alignment.Center,
         ) {
