@@ -176,9 +176,11 @@
     const col = color(n.color, "#FFC86B"), track = color(n.track, "rgba(255,255,255,.5)");
     const [rise, set] = sunTimes();
     const d = new Date(); const now = d.getHours() * 60 + d.getMinutes();
-    const inset = 6, horizon = h * 0.62, noon = (rise + set) / 2 / 1440;
+    const labelPx = n.labels ? (n.size ?? 10) : 0;
+    const curveH = labelPx ? h - labelPx * 1.9 : h;
+    const inset = 6, horizon = curveH * 0.62, noon = (rise + set) / 2 / 1440;
     const c0 = Math.cos(2 * Math.PI * (rise / 1440 - noon));
-    const k = Math.min((horizon - h * 0.14) / Math.max(0.05, 1 - c0), (h * 0.96 - horizon) / Math.max(0.05, 1 + c0));
+    const k = Math.min((horizon - curveH * 0.12) / Math.max(0.05, 1 - c0), (curveH * 0.96 - horizon) / Math.max(0.05, 1 + c0));
     const X = (t) => inset + t * (w - 2 * inset);
     const Y = (t) => horizon - k * (Math.cos(2 * Math.PI * (t - noon)) - c0);
     c.lineWidth = 1.4; c.strokeStyle = track;
@@ -188,7 +190,16 @@
     c.save(); c.lineWidth = 3; c.lineCap = "round"; c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 10;
     c.beginPath(); for (let i = 0; i <= 48; i++) { const t = t0 + (t1 - t0) * i / 48; i ? c.lineTo(X(t), Y(t)) : c.moveTo(X(t), Y(t)); } c.stroke(); c.restore();
     c.save(); c.setLineDash([3, 3]); c.lineWidth = 1.2; c.strokeStyle = track;
-    [t0, t1].forEach((t) => { c.beginPath(); c.moveTo(X(t), horizon); c.lineTo(X(t), h); c.stroke(); }); c.restore();
+    const dashEnd = labelPx ? curveH + labelPx * 0.15 : h;
+    [t0, t1].forEach((t) => { c.beginPath(); c.moveTo(X(t), horizon); c.lineTo(X(t), dashEnd); c.stroke(); }); c.restore();
+    if (labelPx) {
+      c.save(); c.fillStyle = "rgba(255,255,255,.92)"; c.font = `700 ${labelPx}px 'JetBrains Mono', ui-monospace, monospace`; c.textAlign = "center";
+      [[t0, "↑ " + hhmm(rise)], [t1, "↓ " + hhmm(set)]].forEach(([t, s]) => {
+        const half = c.measureText(s).width / 2;
+        c.fillText(s, Math.min(w - half, Math.max(half, X(t))), h - labelPx * 0.35);
+      });
+      c.restore();
+    }
     const tn = now / 1440, isDay = now >= rise && now <= set;
     c.save(); c.fillStyle = isDay ? "#fff" : track; if (isDay) { c.shadowColor = col; c.shadowBlur = 12; }
     c.beginPath(); c.arc(X(tn), Y(tn), 4.5, 0, Math.PI * 2); c.fill(); c.restore();
@@ -288,6 +299,24 @@
         el.style.cssText = `height:${(n.height ?? 48) * s}px;` + (n.width == null ? "width:100%;" : "");
         el._node = n;
         break;
+      case "hourly": {
+        el = document.createElement("div");
+        el.className = "wf-hourly";
+        el.style.cssText = "display:flex;align-items:center;" + (n.width == null ? "width:100%;align-self:stretch;" : "");
+        const fam = FONTS[n.font] || "Roboto, 'Inter', system-ui, sans-serif";
+        const size = (n.size ?? 12) * s;
+        hourlySlots(n.count, n.step).forEach((sl) => {
+          const c = document.createElement("div");
+          c.style.cssText = "flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;";
+          c.innerHTML = `<span style="font-size:${size * 0.85}px;color:${color(n.track, "rgba(255,255,255,.7)")};font-family:${fam}"></span>` +
+            `<span style="font-size:${size * 1.15}px"></span>` +
+            `<span style="font-size:${size}px;font-weight:700;color:${color(n.color, "#fff")};font-family:${fam}"></span>`;
+          const sp = c.querySelectorAll("span");
+          sp[0].textContent = sl.label; sp[1].textContent = sl.icon; sp[2].textContent = sl.temp;
+          el.appendChild(c);
+        });
+        break;
+      }
       case "image":
         el = document.createElement("img");
         el.alt = "";
@@ -322,7 +351,8 @@
   async function fetchWeather() {
     const { lat, lon } = state.location;
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m&daily=sunrise,sunset&timezone=auto&forecast_days=1";
+      "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m" +
+      "&daily=sunrise,sunset&hourly=temperature_2m,weather_code&forecast_hours=26&timezone=auto&forecast_days=2";
     const r = await fetch(url);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
@@ -331,7 +361,24 @@
       temp: j.current.temperature_2m, feels: j.current.apparent_temperature, code: j.current.weather_code,
       isDay: j.current.is_day === 1, humidity: j.current.relative_humidity_2m, wind: j.current.wind_speed_10m,
       sunrise: mins(j.daily.sunrise[0]), sunset: mins(j.daily.sunset[0]),
+      hourly: (j.hourly?.time || []).map((t, i) => ({ time: t, temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i] })),
     };
+  }
+
+  function hourlySlots(count, step) {
+    const n = Math.max(1, Math.min(8, count || 6)), st = Math.max(1, step || 1);
+    const now = new Date(); now.setMinutes(0, 0, 0);
+    const [rise, set] = sunTimes();
+    const pts = (state.weather?.hourly || []).filter((p) => new Date(p.time) >= now).filter((_, i) => i % st === 0).slice(0, n);
+    if (!pts.length) return Array.from({ length: n }, (_, i) => ({ label: String((now.getHours() + i * st) % 24).padStart(2, "0") + "h", icon: "·", temp: "--°" }));
+    return pts.map((p) => {
+      const d = new Date(p.time);
+      return {
+        label: d.getTime() === now.getTime() ? "Maint." : String(d.getHours()).padStart(2, "0") + "h",
+        icon: ICONS(p.code, d.getHours() * 60 >= rise && d.getHours() * 60 <= set),
+        temp: Math.round(p.temp) + "°",
+      };
+    });
   }
 
   async function searchCity(q) {

@@ -30,7 +30,12 @@ data class WeatherSnapshot(
     val sunrise: Int,
     val sunset: Int,
     val fetchedAt: Long,
+    /** Prévisions heure par heure (heure locale du lieu, format ISO « 2026-12-09T22:00 »). */
+    val hourly: List<HourPoint> = emptyList(),
 )
+
+@Serializable
+data class HourPoint(val time: String, val temp: Double, val code: Int)
 
 /** Météo via Open-Meteo (gratuit, sans clé). Le lieu est choisi dans les réglages de l'app. */
 object WeatherStore {
@@ -61,7 +66,7 @@ object WeatherStore {
         runCatching {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}" +
                 "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m" +
-                "&daily=sunrise,sunset&timezone=auto&forecast_days=1"
+                "&daily=sunrise,sunset&hourly=temperature_2m,weather_code&forecast_hours=26&timezone=auto&forecast_days=2"
             val root = SpecJson.json.parseToJsonElement(get(url)).jsonObject
             val cur = root["current"]!!.jsonObject
             val daily = root["daily"]!!.jsonObject
@@ -80,6 +85,20 @@ object WeatherStore {
                 sunrise = minutes("sunrise"),
                 sunset = minutes("sunset"),
                 fetchedAt = System.currentTimeMillis(),
+                hourly = root["hourly"]?.jsonObject?.let { h ->
+                    val times = h["time"]!!.jsonArray
+                    val temps = h["temperature_2m"]!!.jsonArray
+                    val codes = h["weather_code"]!!.jsonArray
+                    times.indices.mapNotNull { i ->
+                        runCatching {
+                            HourPoint(
+                                times[i].jsonPrimitive.content,
+                                temps[i].jsonPrimitive.content.toDouble(),
+                                codes[i].jsonPrimitive.content.toDouble().toInt(),
+                            )
+                        }.getOrNull()
+                    }
+                } ?: emptyList(),
             )
             prefs(c).edit().putString("snapshot", SpecJson.json.encodeToString(WeatherSnapshot.serializer(), s)).commit()
             true

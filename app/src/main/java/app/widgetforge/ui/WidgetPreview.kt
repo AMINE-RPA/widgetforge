@@ -221,7 +221,10 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
                 val hPx = (h * density).toInt()
                 val minute = rememberNow() / 60_000
                 val bmp = remember(wPx, hPx, minute) {
-                    SunArc.bitmap(ctx, wPx, hPx, Colors.parse(n.color, 0xFFFFC86B.toInt()), Colors.parse(n.track, 0x80FFFFFF.toInt()), density)
+                    SunArc.bitmap(
+                        ctx, wPx, hPx, Colors.parse(n.color, 0xFFFFC86B.toInt()), Colors.parse(n.track, 0x80FFFFFF.toInt()), density,
+                        if (n.labels) n.size * s * density else 0f,
+                    )
                 }
                 if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             }
@@ -267,6 +270,21 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color(0x33FFFFFF)),
                 )
+            }
+        }
+
+        "hourly" -> {
+            val slots = Dynamic.hourly(ctx, n.count, n.step)
+            val main = Color(Colors.parse(n.color, Colors.WHITE))
+            val muted = Color(Colors.parse(n.track, 0xB3FFFFFF.toInt()))
+            Row((if (n.width == null) m.fillMaxWidth() else m), verticalAlignment = Alignment.CenterVertically) {
+                slots.forEach { slot ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(slot.label, color = muted, fontSize = (n.size * 0.85f * s).sp, fontFamily = familyOf(n.font), maxLines = 1)
+                        Text(slot.icon, fontSize = (n.size * 1.15f * s).sp, maxLines = 1)
+                        Text(slot.temp, color = main, fontSize = (n.size * s).sp, fontWeight = FontWeight.Bold, fontFamily = familyOf(n.font), maxLines = 1)
+                    }
+                }
             }
         }
 

@@ -15,7 +15,9 @@ import android.os.BatteryManager
 import app.widgetforge.data.WeatherStore
 import app.widgetforge.spec.Background
 import java.io.File
+import android.graphics.Typeface
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import java.time.temporal.WeekFields
@@ -147,7 +149,33 @@ object Dynamic {
     fun sunTimes(context: Context): Pair<Int, Int> =
         WeatherStore.snapshot(context)?.let { it.sunrise to it.sunset } ?: (6 * 60 + 30 to 19 * 60 + 30)
 
-    private fun hhmm(min: Int) = "%02d:%02d".format(min / 60, min % 60)
+    fun hhmm(min: Int) = "%02d:%02d".format(min / 60, min % 60)
+
+    data class HourSlot(val label: String, val temp: String, val icon: String)
+
+    /** Prochains créneaux horaires (heure, icône, température). */
+    fun hourly(context: Context, count: Int, step: Int): List<HourSlot> {
+        val n = count.coerceIn(1, 8)
+        val snap = WeatherStore.snapshot(context)
+        val now = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
+        val (rise, set) = sunTimes(context)
+        val points = snap?.hourly.orEmpty()
+            .mapNotNull { p -> runCatching { LocalDateTime.parse(p.time) to p }.getOrNull() }
+            .filter { !it.first.isBefore(now) }
+            .filterIndexed { i, _ -> i % step.coerceAtLeast(1) == 0 }
+            .take(n)
+        if (points.isEmpty()) {
+            return (0 until n).map { i -> HourSlot("%02dh".format((now.hour + i * step.coerceAtLeast(1)) % 24), "--°", "·") }
+        }
+        return points.map { (t, p) ->
+            val m = t.hour * 60
+            HourSlot(
+                if (t == now) "Maint." else "%02dh".format(t.hour),
+                "${Math.round(p.temp)}°",
+                WeatherStore.icon(p.code, m in rise..set),
+            )
+        }
+    }
 
     fun daysUntil(arg: String): Long {
         val today = LocalDate.now()
@@ -222,6 +250,7 @@ object SunArc {
         color: Int,
         track: Int,
         density: Float,
+        labelPx: Float = 0f,
     ): Bitmap? {
         if (w < 8 || h < 8) return null
         val (rise, set) = Dynamic.sunTimes(context)
@@ -229,10 +258,13 @@ object SunArc {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val inset = 6f * density
-        val horizon = h * 0.62f
+        val labels = labelPx > 0f
+        // Avec étiquettes : la courbe occupe le haut, les heures de lever/coucher le bas.
+        val curveH = if (labels) h - labelPx * 1.9f else h.toFloat()
+        val horizon = curveH * 0.62f
         val noon = (rise + set) / 2f / 1440f
         val c0 = cos(2 * Math.PI * (rise / 1440f - noon)).toFloat()
-        val k = min((horizon - h * 0.14f) / (1f - c0).coerceAtLeast(0.05f), (h * 0.96f - horizon) / (1f + c0).coerceAtLeast(0.05f))
+        val k = min((horizon - curveH * 0.12f) / (1f - c0).coerceAtLeast(0.05f), (curveH * 0.96f - horizon) / (1f + c0).coerceAtLeast(0.05f))
         fun x(t: Float) = inset + t * (w - 2 * inset)
         fun y(t: Float) = horizon - k * (cos(2 * Math.PI * (t - noon)).toFloat() - c0)
 
@@ -262,8 +294,23 @@ object SunArc {
         c.drawPath(day, glow)
 
         val dash = Paint(thin).apply { pathEffect = DashPathEffect(floatArrayOf(3f * density, 3f * density), 0f) }
-        c.drawLine(x(t0), horizon, x(t0), h.toFloat(), dash)
-        c.drawLine(x(t1), horizon, x(t1), h.toFloat(), dash)
+        val dashEnd = if (labels) curveH + labelPx * 0.15f else h.toFloat()
+        c.drawLine(x(t0), horizon, x(t0), dashEnd, dash)
+        c.drawLine(x(t1), horizon, x(t1), dashEnd, dash)
+        if (labels) {
+            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = Color.WHITE
+                alpha = 235
+                textSize = labelPx
+                typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                textAlign = Paint.Align.CENTER
+            }
+            val base = h - labelPx * 0.35f
+            listOf(t0 to "↑ " + Dynamic.hhmm(rise), t1 to "↓ " + Dynamic.hhmm(set)).forEach { (t, s) ->
+                val half = tp.measureText(s) / 2f
+                c.drawText(s, x(t).coerceIn(half, w - half), base, tp)
+            }
+        }
 
         val tn = now / 1440f
         val isDay = now in rise..set

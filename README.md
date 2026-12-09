@@ -76,7 +76,8 @@ augmentez `version` : l'app affichera **Mettre à jour**.
 | `progress` | barre de progression | `source` (day/week/month/year/battery), `height`, `color`, `track` |
 | `image` | image du paquet | `src` (ex. `logo.png`), `width`, `height` |
 | `spacer` | espace | `size`, ou `fill: true` pour occuper l'espace restant |
-| `sunarc` | course du soleil sur 24 h (lever, coucher, position actuelle) | `height`, `color`, `track` |
+| `sunarc` | course du soleil sur 24 h (lever, coucher, position actuelle) | `height`, `color`, `track`, `labels: true` + `size` pour afficher les heures |
+| `hourly` | prévisions heure par heure (heure, icône, température) | `count` (1-8), `step` (heures), `size`, `font`, `color`, `track` |
 
 Attributs communs : `width`, `height`, `padding`, `background` (couleur), `radius`, `fill` (prend la place restante dans une ligne ou une colonne),
 `tap` (action au toucher de cet élément), `upper` (texte en majuscules).

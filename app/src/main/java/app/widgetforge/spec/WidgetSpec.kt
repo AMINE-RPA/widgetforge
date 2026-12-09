@@ -52,6 +52,11 @@ data class Node(
     val upper: Boolean = false,
     /** Valeur maximale pour progress source=counter. */
     val max: Float? = null,
+    /** hourly : nombre de créneaux et pas en heures. */
+    val count: Int = 6,
+    val step: Int = 1,
+    /** sunarc : affiche les heures de lever et de coucher sous la courbe. */
+    val labels: Boolean = false,
 )
 
 @Serializable
@@ -81,10 +86,10 @@ data class WidgetSpec(
 private val WEATHER_TOKENS = listOf("{temp", "{city", "{weather", "{sunrise", "{sunset", "{daylight", "{feels", "{humidity", "{wind")
 
 private fun Node.isDynamic(): Boolean =
-    type == "progress" || type == "sunarc" || (text?.contains('{') == true) || children.any { it.isDynamic() }
+    type == "progress" || type == "sunarc" || type == "hourly" || (text?.contains('{') == true) || children.any { it.isDynamic() }
 
 private fun Node.isWeather(): Boolean =
-    type == "sunarc" || WEATHER_TOKENS.any { text?.contains(it) == true } || children.any { it.isWeather() }
+    type == "sunarc" || type == "hourly" || WEATHER_TOKENS.any { text?.contains(it) == true } || children.any { it.isWeather() }
 
 @Serializable
 data class CatalogEntry(

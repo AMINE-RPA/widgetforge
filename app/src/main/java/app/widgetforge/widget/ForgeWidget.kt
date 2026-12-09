@@ -314,6 +314,7 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
                 Colors.parse(n.color, 0xFFFFC86B.toInt()),
                 Colors.parse(n.track, 0x80FFFFFF.toInt()),
                 k,
+                if (n.labels) n.size * s * k else 0f,
             )
             if (bmp != null) {
                 Image(
@@ -322,6 +323,22 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
                     modifier = (if (n.width == null) m.fillMaxWidth() else m).height(hDp.dp),
                     contentScale = ContentScale.FillBounds,
                 )
+            }
+        }
+
+        "hourly" -> {
+            val slots = Dynamic.hourly(r.context, n.count, n.step)
+            val main = ColorProvider(Color(Colors.parse(n.color, Colors.WHITE)))
+            val muted = ColorProvider(Color(Colors.parse(n.track, 0xB3FFFFFF.toInt())))
+            val family = FontFamily(Fonts.family(n.font, n.weight))
+            Row(modifier = (if (n.width == null) m.fillMaxWidth() else m), verticalAlignment = Alignment.Vertical.CenterVertically) {
+                slots.forEach { slot ->
+                    Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.Horizontal.CenterHorizontally) {
+                        Text(slot.label, style = TextStyle(color = muted, fontSize = (n.size * 0.85f * s).sp, fontFamily = family, textAlign = TextAlign.Center), maxLines = 1)
+                        Text(slot.icon, style = TextStyle(fontSize = (n.size * 1.15f * s).sp, textAlign = TextAlign.Center), maxLines = 1)
+                        Text(slot.temp, style = TextStyle(color = main, fontSize = (n.size * s).sp, fontWeight = FontWeight.Bold, fontFamily = family, textAlign = TextAlign.Center), maxLines = 1)
+                    }
+                }
             }
         }
 
