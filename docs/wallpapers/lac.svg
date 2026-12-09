@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fc4d6"/><stop offset=".55" stop-color="#d4e6ea"/><stop offset="1" stop-color="#e9f1ef"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f8f92"/><stop offset=".5" stop-color="#2f6f73"/><stop offset="1" stop-color="#1c4a4e"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5f8a8e"/><stop offset="1" stop-color="#3f6a6c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".55">
+    <ellipse cx="150" cy="90" rx="90" ry="18"/><ellipse cx="210" cy="80" rx="60" ry="16"/>
+    <ellipse cx="560" cy="130" rx="110" ry="20"/><ellipse cx="640" cy="118" rx="70" ry="15"/>
+  </g>
+  <path d="M0 300 L60 262 L120 280 L190 236 L260 272 L330 244 L400 286 L470 250 L560 276 L640 240 L720 270 L800 252 L800 330 L0 330Z" fill="url(#far)"/>
+  <path d="M0 318 L90 296 L170 312 L260 290 L360 318 L470 300 L560 314 L680 294 L800 312 L800 340 L0 340Z" fill="#2c5450"/>
+  <g fill="#1f3b33">
+    <path d="M0 340 L0 300 L14 270 L22 300 L30 262 L40 300 L52 276 L60 304 L74 268 L84 306 L96 284 L104 310 L120 290 L130 316 L150 300 L170 322 L200 318 L240 330 L300 336 L300 340Z"/>
+    <path d="M800 340 L800 210 L788 240 L780 200 L770 246 L758 214 L746 262 L734 236 L724 280 L708 256 L700 298 L686 280 L676 314 L660 300 L650 326 L620 332 L600 340Z"/>
+  </g>
+  <rect x="0" y="338" width="800" height="262" fill="url(#lake)"/>
+  <g opacity=".35" fill="#1f3b33">
+    <path d="M0 338 L0 380 L14 410 L22 380 L30 418 L40 380 L52 404 L60 376 L74 412 L84 374 L96 396 L104 370 L120 390 L130 364 L150 380 L170 358 L240 350 L300 344 L300 338Z"/>
+    <path d="M800 338 L800 470 L788 440 L780 480 L770 434 L758 466 L746 418 L734 444 L724 400 L708 424 L700 382 L686 400 L676 366 L660 380 L600 338Z"/>
+  </g>
+  <g stroke="#cfe6e4" stroke-opacity=".35" stroke-width="2" stroke-linecap="round">
+    <path d="M120 420h90M300 450h140M520 410h70M180 500h120M460 520h160M80 560h80M600 470h110"/>
+  </g>
+  <rect x="96" y="320" width="34" height="10" fill="#6b4a3a"/><path d="M92 320 L113 310 L134 320Z" fill="#4a332a"/>
+</svg>

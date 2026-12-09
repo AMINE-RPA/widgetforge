@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3a7a"/><stop offset=".45" stop-color="#e86f8a"/><stop offset=".75" stop-color="#ffc48a"/><stop offset="1" stop-color="#ffe3b0"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d8"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#s)"/>
+  <circle cx="400" cy="380" r="160" fill="url(#sun)"/>
+  <g fill="#fff" opacity=".5"><ellipse cx="200" cy="200" rx="140" ry="22"/><ellipse cx="600" cy="250" rx="160" ry="20"/><ellipse cx="420" cy="150" rx="90" ry="14"/></g>
+  <path d="M0 420 Q120 360 240 410 T480 400 T800 390 V600 H0Z" fill="#7a3f6d"/>
+  <path d="M0 470 Q160 420 320 470 T640 460 T800 450 V600 H0Z" fill="#4e2b55"/>
+  <path d="M0 530 Q200 490 400 530 T800 520 V600 H0Z" fill="#2a1b3a"/>
+</svg>

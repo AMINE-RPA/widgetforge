@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@100;300;400;500;700;900&family=Roboto+Condensed:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <header class="site">
@@ -45,19 +45,19 @@
     <div class="empty" id="empty" hidden></div>
   </main>
 
-  <script src="render.js?v=5"></script>
-  <script src="site.js?v=5"></script>
+  <script src="render.js?v=6"></script>
+  <script src="site.js?v=6"></script>
   <script>
   (async function () {
     const WF = window.WidgetForge, S = window.Site;
     S.setActiveNav();
 
     const WALLS = [
-      ["Lac", "linear-gradient(180deg,#b9d3dd 0%,#8fb5c0 38%,#3f6f73 62%,#2b5458 78%,#1d3a3d 100%)"],
-      ["Nuit", "radial-gradient(120% 90% at 20% 10%,#3b3f8f 0%,#141633 55%,#07080f 100%)"],
-      ["Aube", "linear-gradient(160deg,#ffd3a5 0%,#fd6585 55%,#6a3093 100%)"],
-      ["Forêt", "linear-gradient(170deg,#9bc5a0 0%,#4a7c59 45%,#1f3b2c 100%)"],
-      ["Clair", "linear-gradient(160deg,#eef2f7 0%,#d7dee9 100%)"],
+      ["Lac", "url(wallpapers/lac.svg) center/cover, #3f6f73"],
+      ["Ville", "url(wallpapers/ville.svg) center/cover, #1a1640"],
+      ["Aube", "url(wallpapers/aube.svg) center/cover, #e86f8a"],
+      ["Forêt", "url(wallpapers/foret.svg) center/cover, #4f8a5e"],
+      ["Clair", "linear-gradient(160deg,#eef2f7 0%,#c9d3e2 100%)"],
     ];
     let wall = Number(localStorage.getItem("wf.wall") || 0);
     let widgets = [], tag = null, query = "";

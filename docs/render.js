@@ -23,6 +23,11 @@
 
   function background(bg) {
     if (!bg || bg.type === "none") return "transparent";
+    if (bg.type === "glass") {
+      const cols = (bg.colors && bg.colors.length ? bg.colors : bg.color ? [bg.color] : ["#33FFFFFF", "#14FFFFFF"]).map((c) => color(c, "rgba(255,255,255,.15)"));
+      if (cols.length === 1) cols.push(cols[0]);
+      return `linear-gradient(${bg.angle ?? 180}deg, ${cols.join(", ")})`;
+    }
     if (bg.type === "gradient" && bg.colors && bg.colors.length > 1) {
       return `linear-gradient(${bg.angle ?? 135}deg, ${bg.colors.map((c) => color(c, "#000")).join(", ")})`;
     }
@@ -213,8 +218,11 @@
     root.className = "wf-widget";
     root.style.cssText = `width:${spec.design?.width ?? 320}px;height:${spec.design?.height ?? 160}px;` +
       `background:${background(spec.background || { type: "color", color: "#E6101418" })};border-radius:${spec.radius ?? 24}px;padding:${spec.padding ?? 16}px;`;
-    root.style.zoom = "";
-    root.dataset.scale = scale;
+    if (spec.background && spec.background.type === "glass") {
+      root.classList.add("wf-glass");
+      const blur = spec.background.blur ?? 24;
+      root.style.backdropFilter = root.style.webkitBackdropFilter = `blur(${blur}px) saturate(1.5)`;
+    }
     const inner = node(spec.root, spec, 1, counter, null, hooks);
     inner.style.width = "100%"; inner.style.height = "100%";
     root.appendChild(inner);

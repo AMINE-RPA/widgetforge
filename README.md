@@ -62,7 +62,7 @@ augmentez `version` : l'app affichera **Mettre à jour**.
 |---|---|
 | `id` | nom du dossier, minuscules, chiffres et `-` uniquement |
 | `design` | taille de conception en dp. Tout est mis à l'échelle selon la taille réelle du widget |
-| `background.type` | `color` (`color`), `gradient` (`colors`, `angle` en degrés, 0 = vers le haut), `none` |
+| `background.type` | `color` (`color`), `gradient` (`colors`, `angle` en degrés, 0 = vers le haut), `glass` (verre dépoli : fond d'écran flouté + voile `colors` translucide, `blur` pour le site), `none` |
 | `tap` | `app`, `config` (changer de widget), `clock`, `calendar`, `none`, ou une URL `https://…` |
 
 ### Éléments (`type`)

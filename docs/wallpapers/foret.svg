@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe7d2"/><stop offset="1" stop-color="#6fa67c"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#f)"/>
+  <g fill="#4f8a5e" opacity=".6">
+    <path d="M40 600 L90 260 L140 600Z"/><path d="M220 600 L270 230 L320 600Z"/><path d="M420 600 L470 250 L520 600Z"/><path d="M620 600 L670 220 L720 600Z"/>
+  </g>
+  <g fill="#2e5e3b">
+    <path d="M110 600 L170 300 L230 600Z"/><path d="M320 600 L380 280 L440 600Z"/><path d="M520 600 L580 310 L640 600Z"/><path d="M700 600 L760 290 L820 600Z"/><path d="M-30 600 L30 320 L90 600Z"/>
+  </g>
+  <g fill="#1b3a25">
+    <path d="M60 600 L130 380 L200 600Z"/><path d="M260 600 L330 360 L400 600Z"/><path d="M460 600 L530 390 L600 600Z"/><path d="M640 600 L710 370 L780 600Z"/>
+  </g>
+  <g fill="#fff4c8" opacity=".55"><circle cx="300" cy="140" r="4"/><circle cx="520" cy="110" r="3"/><circle cx="660" cy="170" r="5"/><circle cx="160" cy="180" r="3"/></g>
+</svg>
