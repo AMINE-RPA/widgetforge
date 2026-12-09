@@ -43,15 +43,40 @@ object WeatherStore {
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("weather", Context.MODE_PRIVATE)
 
-    fun location(c: Context): WeatherLocation? = prefs(c).getString("location", null)?.let {
+    const val SOURCE_DEVICE = "device"
+    const val SOURCE_CITY = "city"
+
+    /** null = pas encore choisi. */
+    fun source(c: Context): String? = prefs(c).getString("source", null)
+
+    fun setSource(c: Context, source: String) {
+        prefs(c).edit().putString("source", source).remove("snapshot").commit()
+    }
+
+    private fun read(c: Context, key: String): WeatherLocation? = prefs(c).getString(key, null)?.let {
         runCatching { SpecJson.json.decodeFromString(WeatherLocation.serializer(), it) }.getOrNull()
     }
+
+    fun cityLocation(c: Context): WeatherLocation? = read(c, "location")
+
+    fun deviceLocation(c: Context): WeatherLocation? = read(c, "device")
+
+    /** Lieu utilisé pour la météo, selon la source choisie. */
+    fun location(c: Context): WeatherLocation? =
+        if (source(c) == SOURCE_DEVICE) deviceLocation(c) else cityLocation(c)
 
     fun setLocation(c: Context, loc: WeatherLocation) {
         prefs(c).edit()
             .putString("location", SpecJson.json.encodeToString(WeatherLocation.serializer(), loc))
+            .putString("source", SOURCE_CITY)
             .remove("snapshot")
             .commit()
+    }
+
+    fun setDeviceLocation(c: Context, loc: WeatherLocation) {
+        val e = prefs(c).edit().putString("device", SpecJson.json.encodeToString(WeatherLocation.serializer(), loc))
+        if (source(c) == SOURCE_DEVICE) e.remove("snapshot")
+        e.commit()
     }
 
     fun snapshot(c: Context): WeatherSnapshot? = prefs(c).getString("snapshot", null)?.let {
@@ -60,6 +85,7 @@ object WeatherStore {
 
     /** Télécharge la météo si elle a plus de 30 min (ou si force). Ne lève jamais d'exception. */
     suspend fun refresh(c: Context, force: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+        if (source(c) == SOURCE_DEVICE) runCatching { DeviceLocation.update(c) }
         val loc = location(c) ?: return@withContext false
         val snap = snapshot(c)
         if (!force && snap != null && System.currentTimeMillis() - snap.fetchedAt < MAX_AGE_MS) return@withContext true

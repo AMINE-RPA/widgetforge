@@ -70,6 +70,8 @@ import app.widgetforge.render.Glass
 import android.os.Build
 import android.provider.Settings
 import androidx.lifecycle.lifecycleScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import app.widgetforge.widget.WidgetUpdater
 import kotlinx.coroutines.launch
 import app.widgetforge.spec.CatalogEntry
@@ -89,6 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.reloadLocal()
+        vm.onAppResumed()
         // Autorisation du flou accordée (ou retirée) : on redessine les widgets.
         val now = Glass.hasAccess(this)
         if (glassAccess != null && glassAccess != now) {
@@ -106,6 +109,17 @@ private fun MainScreen(vm: MainViewModel) {
     var showSettings by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<WidgetSpec?>(null) }
     val snackbar = remember { SnackbarHostState() }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        if (res.values.any { it }) {
+            vm.useDeviceLocation()
+        } else {
+            vm.dismissAskSource()
+            showSettings = true
+        }
+    }
+    val askDeviceLocation: () -> Unit = {
+        locationPermission.launch(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
 
     LaunchedEffect(s.message) {
         s.message?.let {
@@ -151,6 +165,24 @@ private fun MainScreen(vm: MainViewModel) {
             onSave = { r, b -> vm.setSource(r, b); showSettings = false },
             onSearchCity = vm::searchCity,
             onPickCity = vm::setCity,
+            onUseDevice = askDeviceLocation,
+        )
+    }
+
+    if (s.askSource) {
+        AlertDialog(
+            onDismissRequest = vm::dismissAskSource,
+            title = { Text("D'où vient la météo ?") },
+            text = {
+                Text(
+                    "Ma position : comme l'app Météo du téléphone, la météo suit l'endroit où vous êtes. " +
+                        "L'heure suit toujours l'horloge du téléphone.\n\nOu choisissez une ville fixe dans WidgetForge.",
+                )
+            },
+            confirmButton = { TextButton(onClick = askDeviceLocation) { Text("Ma position") } },
+            dismissButton = {
+                TextButton(onClick = { vm.dismissAskSource(); showSettings = true }) { Text("Choisir une ville") }
+            },
         )
     }
 
@@ -295,6 +327,7 @@ private fun SettingsDialog(
     onSave: (String, String) -> Unit,
     onSearchCity: (String) -> Unit,
     onPickCity: (WeatherLocation) -> Unit,
+    onUseDevice: () -> Unit,
 ) {
     var repo by remember { mutableStateOf(s.repo) }
     var branch by remember { mutableStateOf(s.branch) }
@@ -305,7 +338,18 @@ private fun SettingsDialog(
         title = { Text("Réglages") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Ville pour la météo : ${s.city?.let { "${it.name} (${it.detail})" } ?: "non définie"}", style = MaterialTheme.typography.bodyMedium)
+                Text("Source de la météo", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    when (s.weatherSource) {
+                        "device" -> "Position du téléphone, comme l'app Météo${s.weatherPlace?.let { " ($it)" } ?: ""}"
+                        "city" -> "Ville choisie : ${s.city?.let { "${it.name} (${it.detail})" } ?: "—"}"
+                        else -> "Pas encore choisie"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (s.weatherSource != "device") {
+                    TextButton(onClick = onUseDevice) { Text("Utiliser la position du téléphone") }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = cityQuery,

@@ -7,6 +7,30 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- Météo selon la position du téléphone (optionnel). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Apps Météo d'origine que le widget peut ouvrir. -->
+    <queries>
+        <package android:name="com.sec.android.daemonapp" />
+        <package android:name="com.miui.weather2" />
+        <package android:name="com.huawei.android.totemweather" />
+        <package android:name="com.hihonor.android.totemweather" />
+        <package android:name="com.oplus.weather.service" />
+        <package android:name="com.coloros.weather2" />
+        <package android:name="net.oneplus.weather" />
+        <package android:name="com.oneplus.weather" />
+        <package android:name="com.vivo.weather" />
+        <package android:name="com.asus.weathertime" />
+        <package android:name="com.sonymobile.xperiaweather" />
+        <package android:name="com.motorola.timeweatherwidget" />
+        <package android:name="com.lge.sizechangable.weather" />
+        <package android:name="com.google.android.apps.weather" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"

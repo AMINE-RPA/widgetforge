@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import app.widgetforge.data.DeviceLocation
 import app.widgetforge.data.WeatherStore
 import app.widgetforge.render.Glass
 import kotlinx.coroutines.CoroutineScope
@@ -27,9 +28,14 @@ class TapActivity : Activity() {
         val moved = appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID &&
             intent.sourceBounds?.let { Glass.saveBounds(app, appWidgetId, it) } == true
         val refresh = tap == "refresh"
-        if (moved || refresh) {
-            CoroutineScope(Dispatchers.Default).launch {
-                if (refresh) WeatherStore.refresh(app, force = true)
+        CoroutineScope(Dispatchers.Default).launch {
+            // Au premier plan, la position du téléphone est accessible : on la met à jour ici.
+            val relocated = WeatherStore.source(app) == WeatherStore.SOURCE_DEVICE &&
+                runCatching { DeviceLocation.update(app) }.getOrDefault(false)
+            if (refresh || relocated) WeatherStore.refresh(app, force = true)
+            if (refresh || relocated) {
+                runCatching { WidgetUpdater.refreshAll(app) }
+            } else if (moved) {
                 runCatching { WidgetUpdater.refreshAppWidget(app, appWidgetId) }
             }
         }

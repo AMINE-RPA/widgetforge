@@ -120,6 +120,7 @@ internal fun tapIntent(context: Context, tap: String, appWidgetId: Int): Intent?
         tap == "app" -> Intent(context, MainActivity::class.java)
         tap == "config" -> return configIntent(context, appWidgetId)
         tap == "clock" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        tap == "weather" -> app.widgetforge.data.WeatherApps.launchIntent(context)
         tap == "calendar" -> Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build())
         tap.startsWith("https://") || tap.startsWith("http://") -> Intent(Intent.ACTION_VIEW, Uri.parse(tap))
         else -> return null

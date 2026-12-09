@@ -85,13 +85,14 @@ Attributs communs : `width`, `height`, `padding`, `background` (couleur), `radiu
 ### Interactions (`tap`)
 
 Sur le widget entier ou sur n'importe quel élément :
-`app`, `config`, `clock`, `calendar`, une URL, `refresh` (actualise la météo),
+`app`, `config`, `clock` (Horloge du téléphone), `weather` (app Météo du téléphone), `calendar`, une URL, `refresh` (actualise la météo),
 `counter:+1`, `counter:-1`, `counter:reset`, `counter:set:5`. Le compteur s'affiche avec `{counter}` ou une barre
 `progress` avec `source: "counter"` et `max`. Ajoutez `"counterReset": "daily"` au widget pour le remettre à zéro chaque jour.
 
 ### Météo
 
-Choisissez la ville dans l'app (⚙ Réglages). Données [Open-Meteo](https://open-meteo.com), gratuites et sans clé. Elles sont actualisées toutes les 30 min, et seulement si un widget placé les affiche.
+L'heure vient toujours de l'horloge du téléphone. Pour la météo, à l'installation d'un widget météo, l'app propose
+**Ma position** (comme l'app Météo du téléphone) ou **une ville** choisie dans WidgetForge. Le choix se change dans ⚙ Réglages. Données [Open-Meteo](https://open-meteo.com), gratuites et sans clé. Elles sont actualisées toutes les 30 min, et seulement si un widget placé les affiche.
 Jetons : `{temp}` `{feels}` `{humidity}` `{wind}` `{weatherIcon}` `{weather}` `{city}` `{sunrise}` `{sunset}` `{daylight}` `{daylightH}` `{daylightM}`.
 
 ## Site

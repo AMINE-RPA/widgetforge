@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.widgetforge.data.Bindings
 import app.widgetforge.data.CatalogRepository
+import app.widgetforge.data.DeviceLocation
 import app.widgetforge.data.WeatherLocation
 import app.widgetforge.data.WeatherStore
 import app.widgetforge.data.WidgetStore
@@ -34,12 +35,26 @@ data class UiState(
     val message: String? = null,
     val city: WeatherLocation? = null,
     val cityResults: List<WeatherLocation> = emptyList(),
+    /** device | city | null (pas encore choisi) */
+    val weatherSource: String? = null,
+    /** Lieu effectivement utilisé (ville choisie ou position du téléphone). */
+    val weatherPlace: String? = null,
+    /** Demande le choix de la source météo (après l'installation d'un widget météo). */
+    val askSource: Boolean = false,
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = CatalogRepository(app)
     private val store = WidgetStore.get(app)
-    private val _state = MutableStateFlow(UiState(repo = repository.repo, branch = repository.branch, city = WeatherStore.location(app)))
+    private val _state = MutableStateFlow(
+        UiState(
+            repo = repository.repo,
+            branch = repository.branch,
+            city = WeatherStore.cityLocation(app),
+            weatherSource = WeatherStore.source(app),
+            weatherPlace = WeatherStore.location(app)?.name,
+        ),
+    )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
@@ -77,9 +92,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(busy = it.busy + (entry.id to 0f)) }
             try {
-                repository.install(entry) { p -> _state.update { s -> s.copy(busy = s.busy + (entry.id to p)) } }
+                val spec = repository.install(entry) { p -> _state.update { s -> s.copy(busy = s.busy + (entry.id to p)) } }
                 WidgetUpdater.refreshAll(getApplication())
                 say("« ${entry.name} » installé")
+                if (spec.usesWeather && WeatherStore.source(getApplication()) == null) {
+                    _state.update { it.copy(askSource = true) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -124,9 +142,45 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun dismissAskSource() {
+        _state.update { it.copy(askSource = false) }
+    }
+
+    /** Météo selon la position du téléphone (permission déjà accordée). */
+    fun useDeviceLocation() {
+        val app = getApplication<Application>()
+        WeatherStore.setSource(app, WeatherStore.SOURCE_DEVICE)
+        _state.update { it.copy(weatherSource = WeatherStore.SOURCE_DEVICE, askSource = false) }
+        viewModelScope.launch {
+            DeviceLocation.update(app)
+            if (WeatherStore.deviceLocation(app) == null) {
+                say("Position indisponible : activez la localisation, puis rouvrez l'app")
+            }
+            WeatherStore.refresh(app, force = true)
+            WidgetUpdater.refreshAll(app)
+            _state.update { it.copy(weatherPlace = WeatherStore.location(app)?.name) }
+            WeatherStore.location(app)?.let { say("Météo : ${it.name} (position du téléphone)") }
+        }
+    }
+
+    /** Appelé à chaque retour dans l'app : met à jour la position si cette source est choisie. */
+    fun onAppResumed() {
+        val app = getApplication<Application>()
+        if (WeatherStore.source(app) != WeatherStore.SOURCE_DEVICE) return
+        viewModelScope.launch {
+            if (DeviceLocation.update(app)) {
+                WeatherStore.refresh(app, force = true)
+                WidgetUpdater.refreshAll(app)
+            }
+            _state.update { it.copy(weatherPlace = WeatherStore.location(app)?.name) }
+        }
+    }
+
     fun setCity(loc: WeatherLocation) {
         WeatherStore.setLocation(getApplication(), loc)
-        _state.update { it.copy(city = loc, cityResults = emptyList()) }
+        _state.update {
+            it.copy(city = loc, cityResults = emptyList(), weatherSource = WeatherStore.SOURCE_CITY, weatherPlace = loc.name, askSource = false)
+        }
         viewModelScope.launch {
             WeatherStore.refresh(getApplication(), force = true)
             WidgetUpdater.refreshAll(getApplication())

@@ -244,7 +244,7 @@
       } else if (/^https?:\/\//.test(tap)) {
         window.open(tap, "_blank", "noopener");
       } else {
-        const what = { clock: "l'application Horloge", calendar: "l'agenda", app: "l'app WidgetForge", config: "le choix du widget" }[tap] || tap;
+        const what = { clock: "l'application Horloge", weather: "l'app Météo du téléphone", calendar: "l'agenda", app: "l'app WidgetForge", config: "le choix du widget" }[tap] || tap;
         hooks.toast(`Sur Android, ce toucher ouvre ${what}.`);
       }
     });
