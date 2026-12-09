@@ -417,6 +417,315 @@
       }
     },
     {
+      "id": "glass-weather",
+      "name": "Glass Météo",
+      "description": "Heure en grand, météo, durée du jour et course du soleil sur un fond verre dépoli. Touchez la température pour actualiser.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "météo",
+        "horloge",
+        "soleil",
+        "interactif"
+      ],
+      "package": "catalog/packages/glass-weather-1.zip",
+      "sha256": "9c15415a4855b87cd6936decac61be2e564d93cd3c02077d8b8633851ffc20e6",
+      "bytes": 787,
+      "spec": {
+        "id": "glass-weather",
+        "name": "Glass Météo",
+        "description": "Heure en grand, météo, durée du jour et course du soleil sur un fond verre dépoli. Touchez la température pour actualiser.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "météo",
+          "horloge",
+          "soleil",
+          "interactif"
+        ],
+        "design": {
+          "width": 340,
+          "height": 180
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#A68FB3BC",
+            "#8C4F7A86",
+            "#B3365A63"
+          ],
+          "angle": 165
+        },
+        "radius": 30,
+        "padding": 18,
+        "tap": "clock",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "valign": "center",
+          "spacing": 2,
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "{city}",
+                  "upper": true,
+                  "size": 11,
+                  "font": "mono",
+                  "color": "#D9FFFFFF"
+                },
+                {
+                  "type": "spacer",
+                  "fill": true,
+                  "size": 1
+                },
+                {
+                  "type": "text",
+                  "text": "Jour {daylightH}h{daylightM}",
+                  "upper": true,
+                  "size": 11,
+                  "font": "mono",
+                  "color": "#D9FFFFFF"
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "valign": "center",
+              "children": [
+                {
+                  "type": "clock",
+                  "format": "HH:mm",
+                  "size": 60,
+                  "weight": "light"
+                },
+                {
+                  "type": "spacer",
+                  "fill": true,
+                  "size": 1
+                },
+                {
+                  "type": "column",
+                  "align": "end",
+                  "valign": "center",
+                  "tap": "refresh",
+                  "children": [
+                    {
+                      "type": "row",
+                      "valign": "center",
+                      "spacing": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "{temp}°",
+                          "size": 30,
+                          "weight": "light"
+                        },
+                        {
+                          "type": "text",
+                          "text": "{weatherIcon}",
+                          "size": 22
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": "{weather}",
+                      "size": 11,
+                      "color": "#CCFFFFFF"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "sunarc",
+              "height": 44,
+              "color": "#FFC86B",
+              "track": "#8CFFFFFF"
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "↑ {sunrise}",
+                  "size": 11,
+                  "font": "mono",
+                  "color": "#E6FFFFFF"
+                },
+                {
+                  "type": "spacer",
+                  "fill": true,
+                  "size": 1
+                },
+                {
+                  "type": "text",
+                  "text": "↓ {sunset}",
+                  "size": 11,
+                  "font": "mono",
+                  "color": "#E6FFFFFF"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "water-tracker",
+      "name": "Hydratation",
+      "description": "Compteur de verres d'eau, remis à zéro chaque jour. Boutons + / − directement sur le widget.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "interactif",
+        "santé",
+        "compteur"
+      ],
+      "package": "catalog/packages/water-tracker-1.zip",
+      "sha256": "11b3577f934530f615e94f0909c69ff254376242c46a523746d71fbe670c6561",
+      "bytes": 757,
+      "spec": {
+        "id": "water-tracker",
+        "name": "Hydratation",
+        "description": "Compteur de verres d'eau, remis à zéro chaque jour. Boutons + / − directement sur le widget.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "interactif",
+          "santé",
+          "compteur"
+        ],
+        "design": {
+          "width": 300,
+          "height": 170
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#2193B0",
+            "#6DD5ED"
+          ],
+          "angle": 135
+        },
+        "radius": 28,
+        "padding": 18,
+        "tap": "none",
+        "counterReset": "daily",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "valign": "center",
+          "spacing": 10,
+          "children": [
+            {
+              "type": "row",
+              "valign": "center",
+              "children": [
+                {
+                  "type": "column",
+                  "fill": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Hydratation",
+                      "size": 13,
+                      "weight": "medium",
+                      "color": "#E6FFFFFF"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{counter} / 8 verres",
+                      "size": 26,
+                      "weight": "bold"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "text": "💧",
+                  "size": 30
+                }
+              ]
+            },
+            {
+              "type": "progress",
+              "source": "counter",
+              "max": 8,
+              "height": 8,
+              "color": "#FFFFFF",
+              "track": "#40FFFFFF"
+            },
+            {
+              "type": "row",
+              "valign": "center",
+              "spacing": 10,
+              "children": [
+                {
+                  "type": "box",
+                  "tap": "counter:-1",
+                  "width": 48,
+                  "height": 36,
+                  "radius": 14,
+                  "background": {
+                    "color": "#33FFFFFF"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "−",
+                      "size": 20,
+                      "weight": "bold"
+                    }
+                  ]
+                },
+                {
+                  "type": "box",
+                  "tap": "counter:+1",
+                  "fill": true,
+                  "height": 36,
+                  "radius": 14,
+                  "background": {
+                    "color": "#FFFFFF"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "+1 verre",
+                      "size": 15,
+                      "weight": "bold",
+                      "color": "#1C7A93"
+                    }
+                  ]
+                },
+                {
+                  "type": "box",
+                  "tap": "counter:reset",
+                  "width": 48,
+                  "height": 36,
+                  "radius": 14,
+                  "background": {
+                    "color": "#33FFFFFF"
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "↺",
+                      "size": 18,
+                      "weight": "bold"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "midnight-mono",
       "name": "Midnight Mono",
       "description": "Horloge monospace minimaliste sur fond noir translucide.",
