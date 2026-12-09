@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@100;300;400;500;700;900&family=Roboto+Condensed:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <header class="site">
@@ -38,6 +38,10 @@
         <button class="btn" id="geo" title="Utiliser ma position">📍</button>
         <div class="results" id="results" hidden></div>
       </div>
+      <div class="blurctl">
+        <label>Opacité <input type="range" id="opacity" min="0" max="100" step="5"> <span id="opacityV"></span></label>
+        <label>Flou <input type="range" id="blur" min="1" max="10" step="1"> <span id="blurV"></span></label>
+      </div>
       <div class="wallpapers" id="walls" aria-label="Fond d'écran"></div>
     </div>
 
@@ -45,12 +49,20 @@
     <div class="empty" id="empty" hidden></div>
   </main>
 
-  <script src="render.js?v=7"></script>
-  <script src="site.js?v=7"></script>
+  <script src="render.js?v=8"></script>
+  <script src="site.js?v=8"></script>
   <script>
   (async function () {
     const WF = window.WidgetForge, S = window.Site;
     S.setActiveNav();
+    {
+      const o = document.getElementById("opacity"), b = document.getElementById("blur");
+      const cur = WF.blurSettings();
+      const show = () => { document.getElementById("opacityV").textContent = o.value + " %"; document.getElementById("blurV").textContent = b.value; };
+      o.value = cur.opacity; b.value = cur.strength; show();
+      o.addEventListener("input", () => { WF.setBlur(o.value, null); show(); });
+      b.addEventListener("input", () => { WF.setBlur(null, b.value); show(); });
+    }
 
     const WALLS = [
       ["Lac", "url(wallpapers/lac.svg) center/cover, #3f6f73"],

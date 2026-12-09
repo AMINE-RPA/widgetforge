@@ -21,10 +21,35 @@
     return fallback;
   }
 
+  // Réglages du flou, partagés par tous les widgets (comme les Réglages de l'app).
+  function blurSettings() {
+    const o = parseInt(localStorage.getItem("wf.opacity") ?? "20", 10);
+    const s = parseInt(localStorage.getItem("wf.blur") ?? "5", 10);
+    return { opacity: isNaN(o) ? 20 : o, strength: isNaN(s) ? 5 : s };
+  }
+
+  function applyGlass(root, spec) {
+    root.style.background = background(spec.background);
+    const px = blurSettings().strength * 6;
+    root.style.backdropFilter = root.style.webkitBackdropFilter = `blur(${px}px)`;
+  }
+
+  function setBlur(opacity, strength) {
+    if (opacity != null) localStorage.setItem("wf.opacity", opacity);
+    if (strength != null) localStorage.setItem("wf.blur", strength);
+    document.querySelectorAll(".wf-glass").forEach((el) => el.__spec && applyGlass(el, el.__spec));
+  }
+
   function background(bg) {
     if (!bg || bg.type === "none") return "transparent";
     if (bg.type === "glass") {
-      const cols = (bg.colors && bg.colors.length ? bg.colors : bg.color ? [bg.color] : ["#33FFFFFF", "#14FFFFFF"]).map((c) => color(c, "rgba(255,255,255,.15)"));
+      // Flou + voile : couleurs du widget à l'opacité choisie (comme dans l'app).
+      const a = (blurSettings().opacity / 100).toFixed(3);
+      const cols = (bg.colors && bg.colors.length ? bg.colors : bg.color ? [bg.color] : ["#FFFFFF"]).map((c) => {
+        const m = /^#(?:[0-9a-f]{2})?([0-9a-f]{6})$/i.exec((c || "").trim());
+        const h = m ? m[1] : "FFFFFF";
+        return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`;
+      });
       if (cols.length === 1) cols.push(cols[0]);
       return `linear-gradient(${bg.angle ?? 180}deg, ${cols.join(", ")})`;
     }
@@ -220,8 +245,8 @@
       `background:${background(spec.background || { type: "color", color: "#E6101418" })};border-radius:${spec.radius ?? 24}px;padding:${spec.padding ?? 16}px;`;
     if (spec.background && spec.background.type === "glass") {
       root.classList.add("wf-glass");
-      const blur = spec.background.blur ?? 24;
-      root.style.backdropFilter = root.style.webkitBackdropFilter = `blur(${blur}px) saturate(1.5)`;
+      root.__spec = spec;
+      applyGlass(root, spec);
     }
     const inner = node(spec.root, spec, 1, counter, null, hooks);
     inner.style.width = "100%"; inner.style.height = "100%";
@@ -416,5 +441,5 @@
     return walk(spec.root) || /^(counter:|refresh)/.test(spec.tap || "");
   }
 
-  window.WidgetForge = { state, render, tick, drawArcs, fetchWeather, searchCity, setLocation, initBattery, isInteractive, color };
+  window.WidgetForge = { state, render, tick, drawArcs, fetchWeather, searchCity, setLocation, initBattery, isInteractive, color, blurSettings, setBlur };
 })();

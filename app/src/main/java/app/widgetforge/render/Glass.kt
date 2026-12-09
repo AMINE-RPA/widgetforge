@@ -85,7 +85,8 @@ object Glass {
     fun blurredWallpaper(ctx: Context): Bitmap? {
         if (!hasAccess(ctx)) return null
         val wm = WallpaperManager.getInstance(ctx)
-        val id = wallpaperId(wm)
+        // La clé du cache combine le fond d'écran et l'intensité du flou.
+        val id = wallpaperId(wm) * 16 + strength(ctx)
         cache?.let { if (it.first == id) return it.second }
         synchronized(this) {
             cache?.let { if (it.first == id) return it.second }
@@ -106,7 +107,7 @@ object Glass {
             c.scale(s, s)
             d.setBounds(0, 0, dw, dh)
             d.draw(c)
-            boxBlur(bmp, radius = 5, passes = 3)
+            boxBlur(bmp, radius = 1 + strength(ctx), passes = 3)
             ctx.cacheDir.listFiles { f -> f.name.startsWith("wall-blur-") }?.forEach { it.delete() }
             runCatching { file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             cache = id to bmp
@@ -167,32 +168,39 @@ object Glass {
         }
         c.drawRoundRect(rect, radius, radius, paint)
 
-        // Voile teinté (couleurs du widget, translucides)
-        val tintList = bg.colors.map { Colors.parse(it, 0x22FFFFFF) }.ifEmpty { listOfNotNull(bg.color?.let { Colors.parse(it, 0x22FFFFFF) }) }
-        val tint = when (tintList.size) {
-            0 -> intArrayOf(0x33FFFFFF, 0x14FFFFFF)
-            1 -> intArrayOf(tintList[0], tintList[0])
-            else -> tintList.toIntArray()
+        // Voile : couleur(s) du widget, à l'opacité choisie dans les Réglages (0 % = flou pur).
+        val alpha = (opacity(ctx) * 255 / 100).coerceIn(0, 255)
+        if (alpha > 0) {
+            val rgb = bg.colors.map { Colors.parse(it, Color.WHITE) }
+                .ifEmpty { listOf(bg.color?.let { Colors.parse(it, Color.WHITE) } ?: Color.WHITE) }
+                .map { (it and 0x00FFFFFF) or (alpha shl 24) }
+            val tint = if (rgb.size == 1) intArrayOf(rgb[0], rgb[0]) else rgb.toIntArray()
+            val p = BackgroundPainter.points(bg.angle, w.toFloat(), h.toFloat())
+            c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(p[0], p[1], p[2], p[3], tint, null, Shader.TileMode.CLAMP)
+            })
         }
-        val p = BackgroundPainter.points(bg.angle, w.toFloat(), h.toFloat())
-        c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(p[0], p[1], p[2], p[3], tint, null, Shader.TileMode.CLAMP)
-        })
-
-        // Reflet en haut
-        c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, 0f, 0f, h * 0.55f, intArrayOf(0x2EFFFFFF, 0x00FFFFFF), null, Shader.TileMode.CLAMP)
-        })
-
-        // Liseré lumineux
-        val sw2 = max(1f, density * 0.9f)
-        val inset = RectF(sw2 / 2, sw2 / 2, w - sw2 / 2, h - sw2 / 2)
-        c.drawRoundRect(inset, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = sw2
-            shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(0x66FFFFFF, 0x1AFFFFFF, 0x40FFFFFF), null, Shader.TileMode.CLAMP)
-        })
         return out
+    }
+
+    // ---------- Réglages : opacité du voile et intensité du flou ----------
+    private fun settings(c: Context) = c.applicationContext.getSharedPreferences("blur", Context.MODE_PRIVATE)
+
+    /** Opacité du fond du widget posé sur le flou, en % (0 = flou pur). */
+    fun opacity(c: Context): Int = settings(c).getInt("opacity", 20)
+
+    fun setOpacity(c: Context, v: Int) {
+        settings(c).edit().putInt("opacity", v.coerceIn(0, 100)).commit()
+    }
+
+    /** Intensité du flou, de 1 (léger) à 10 (très fort). */
+    fun strength(c: Context): Int = settings(c).getInt("strength", 5)
+
+    fun setStrength(c: Context, v: Int) {
+        val n = v.coerceIn(1, 10)
+        if (n == strength(c)) return
+        settings(c).edit().putInt("strength", n).commit()
+        synchronized(this) { cache = null }
     }
 
     // ---------- Flou rapide (box blur séparable, 3 passes ≈ gaussien) ----------

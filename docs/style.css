@@ -106,21 +106,8 @@ header.site { flex-wrap: wrap; row-gap: 8px; }
   box-shadow: 0 18px 45px rgba(0, 0, 0, .25);
   user-select: none;
 }
-/* Verre dépoli : flou réel de ce qui est derrière + reflet + liseré lumineux */
-.wf-glass {
-  box-shadow: 0 20px 50px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .35);
-}
-.wf-glass::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,0) 55%);
-}
-.wf-glass::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
-  background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.08) 45%, rgba(255,255,255,.3));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-}
-.wf-glass > * { position: relative; z-index: 1; }
+/* Flou : ce qui est derrière le widget est flouté, voile à opacité réglable */
+.wf-glass { box-shadow: 0 18px 45px rgba(0, 0, 0, .18); }
 .wf-glass .wf-text { text-shadow: 0 1px 6px rgba(0, 0, 0, .18); }
 .wf-text { line-height: 1.15; white-space: pre-line; }
 .wf-tap { cursor: pointer; transition: transform .12s ease, filter .12s ease; }
@@ -176,3 +163,7 @@ header.site { flex-wrap: wrap; row-gap: 8px; }
   .toolbar input[type=text] { min-width: 0; width: 140px; }
   .stage { min-height: 220px; padding: 22px 12px; }
 }
+
+.blurctl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.blurctl label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.blurctl input { width: 90px; }

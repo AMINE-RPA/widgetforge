@@ -74,6 +74,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import app.widgetforge.widget.WidgetUpdater
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.material3.Slider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlin.math.roundToInt
 import app.widgetforge.spec.CatalogEntry
 import app.widgetforge.spec.WidgetSpec
 
@@ -445,18 +450,45 @@ private fun SettingsDialog(
                 OutlinedTextField(value = repo, onValueChange = { repo = it }, label = { Text("Dépôt GitHub (propriétaire/nom)") }, singleLine = true)
                 OutlinedTextField(value = branch, onValueChange = { branch = it }, label = { Text("Branche") }, singleLine = true)
                 val glassOk = remember { Glass.hasAccess(ctx) }
-                Text("Effet verre flouté", style = MaterialTheme.typography.titleSmall)
+                Text("Effet flou", style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (glassOk) {
-                        "Activé : le fond d'écran est flouté derrière les widgets en verre. Après avoir placé ou déplacé un widget, touchez-le une fois pour aligner le flou."
+                        "Activé : le fond d'écran est flouté derrière les widgets. Après avoir placé ou déplacé un widget, touchez-le une fois : le flou se recale sur sa nouvelle position."
                     } else {
-                        "Pour flouter votre fond d'écran derrière le widget, Android exige l'autorisation « Accès à tous les fichiers » (utilisée uniquement pour lire le fond d'écran). Sans elle, le verre reprend les couleurs du fond d'écran."
+                        "Pour flouter votre fond d'écran derrière le widget, Android exige l'autorisation « Accès à tous les fichiers » (utilisée uniquement pour lire le fond d'écran). Sans elle, le fond reprend les couleurs du fond d'écran."
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (!glassOk) {
                     TextButton(onClick = { requestGlassAccess(ctx) }) { Text("Autoriser le flou du fond d'écran") }
                 }
+                val scope = rememberCoroutineScope()
+                var opacity by remember { mutableFloatStateOf(Glass.opacity(ctx).toFloat()) }
+                var strength by remember { mutableFloatStateOf(Glass.strength(ctx).toFloat()) }
+                Text("Opacité du fond : ${opacity.roundToInt()} %", style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = opacity,
+                    onValueChange = { opacity = it },
+                    valueRange = 0f..100f,
+                    steps = 19,
+                    onValueChangeFinished = {
+                        Glass.setOpacity(ctx, opacity.roundToInt())
+                        scope.launch { WidgetUpdater.refreshAll(ctx.applicationContext) }
+                    },
+                )
+                Text("Intensité du flou : ${strength.roundToInt()}", style = MaterialTheme.typography.bodyMedium)
+                Slider(
+                    value = strength,
+                    onValueChange = { strength = it },
+                    valueRange = 1f..10f,
+                    steps = 8,
+                    onValueChangeFinished = {
+                        scope.launch(Dispatchers.Default) {
+                            Glass.setStrength(ctx, strength.roundToInt())
+                            WidgetUpdater.refreshAll(ctx.applicationContext)
+                        }
+                    },
+                )
                 Text("Version de l'app : ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
                 if (s.appUpdate != null) {
                     TextButton(onClick = onAppUpdate) { Text("Installer WidgetForge ${s.appUpdate.versionName}") }
