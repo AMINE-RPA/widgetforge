@@ -4,24 +4,24 @@
     {
       "id": "glass-weather",
       "name": "Glass Météo",
-      "description": "Verre dépoli flouté. Température à gauche, heure à droite, course du soleil avec lever et coucher, et prévisions heure par heure. Touchez la température pour actualiser.",
+      "description": "Verre dépoli flouté. Température à gauche, heure à droite, course du soleil avec lever et coucher, et prévisions heure par heure. L'heure suit l'horloge du téléphone ; la météo suit votre position ou une ville choisie. Touchez la température pour ouvrir l'app Météo du téléphone, l'heure pour ouvrir l'Horloge.",
       "author": "WidgetForge",
-      "version": 3,
+      "version": 4,
       "tags": [
         "météo",
         "horloge",
         "soleil",
         "interactif"
       ],
-      "package": "catalog/packages/glass-weather-3.zip",
-      "sha256": "d359a68695a766f10cec55e99529f6096b0c7584e16bcc51509565ef6e53e188",
-      "bytes": 776,
+      "package": "catalog/packages/glass-weather-4.zip",
+      "sha256": "0b5cb0393238200a937d0884ebe67813f6e9318fbe925ddf8dc3ba91939c14ee",
+      "bytes": 838,
       "spec": {
         "id": "glass-weather",
         "name": "Glass Météo",
-        "description": "Verre dépoli flouté. Température à gauche, heure à droite, course du soleil avec lever et coucher, et prévisions heure par heure. Touchez la température pour actualiser.",
+        "description": "Verre dépoli flouté. Température à gauche, heure à droite, course du soleil avec lever et coucher, et prévisions heure par heure. L'heure suit l'horloge du téléphone ; la météo suit votre position ou une ville choisie. Touchez la température pour ouvrir l'app Météo du téléphone, l'heure pour ouvrir l'Horloge.",
         "author": "WidgetForge",
-        "version": 3,
+        "version": 4,
         "tags": [
           "météo",
           "horloge",
@@ -85,7 +85,7 @@
                   "type": "row",
                   "valign": "top",
                   "spacing": 4,
-                  "tap": "refresh",
+                  "tap": "weather",
                   "children": [
                     {
                       "type": "text",
