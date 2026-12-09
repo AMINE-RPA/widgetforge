@@ -298,6 +298,7 @@
         el = document.createElement("div");
         if (n.width == null && n.height == null && n.type === "spacer") { el.style.width = `${(n.size ?? 14) * s}px`; el.style.height = `${(n.size ?? 14) * s}px`; }
     }
+    if (n.type === "row" && n.width == null && !n.fill && (n.children || []).some((c) => c.fill)) { el.style.width = "100%"; el.style.alignSelf = "stretch"; }
     if (n.width != null) el.style.width = `${n.width * s}px`;
     if (n.height != null) el.style.height = `${n.height * s}px`;
     if (n.background) el.style.background = background(n.background);

@@ -177,6 +177,7 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
     val ctx = LocalContext.current
     var m = base
     n.width?.let { m = m.width((it * s).dp) }
+    if (n.type == "row" && n.width == null && !n.fill && n.children.any { it.fill }) m = m.fillMaxWidth()
     n.height?.let { m = m.height((it * s).dp) }
     n.background?.let { bg ->
         val r = (n.radius ?: 0f) * s

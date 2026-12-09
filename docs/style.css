@@ -78,8 +78,11 @@ main { padding: 28px clamp(16px, 4vw, 48px) 64px; max-width: 1400px; margin: 0 a
 .wallpapers button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
 .wallpapers button.on { border-color: #fff; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
-.card { border: 1px solid var(--line); border-radius: 22px; background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 20px; }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); overflow: hidden; display: flex; flex-direction: column; }
+.card .meta .row:first-child { flex-wrap: wrap; }
+body { overflow-x: hidden; }
+header.site { flex-wrap: wrap; row-gap: 8px; }
 .stage {
   position: relative; display: grid; place-items: center; min-height: 270px; padding: 28px 18px;
   background-size: cover; background-position: center;
@@ -154,4 +157,8 @@ main { padding: 28px clamp(16px, 4vw, 48px) 64px; max-width: 1400px; margin: 0 a
   .dl { grid-template-columns: 1fr; }
   .grid { grid-template-columns: 1fr; }
   nav a:not(.cta) { padding: 8px 10px; }
+  nav { margin-left: 0; }
+  .toolbar .city { flex-wrap: wrap; }
+  .toolbar input[type=text] { min-width: 0; width: 140px; }
+  .stage { min-height: 220px; padding: 22px 12px; }
 }

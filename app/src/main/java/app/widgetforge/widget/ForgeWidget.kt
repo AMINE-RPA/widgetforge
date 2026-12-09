@@ -207,6 +207,8 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
     val s = r.scale
     var m = base
     n.width?.let { m = m.width((it * s).dp) }
+    // Une ligne contenant un élément extensible occupe toute la largeur disponible.
+    if (n.type == "row" && n.width == null && !n.fill && n.children.any { it.fill }) m = m.fillMaxWidth()
     n.height?.let { m = m.height((it * s).dp) }
     n.background?.let { bg ->
         val c = BackgroundPainter.colors(bg)
