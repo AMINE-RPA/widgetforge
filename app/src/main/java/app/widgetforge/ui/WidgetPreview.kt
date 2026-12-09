@@ -1,0 +1,258 @@
+package app.widgetforge.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.widgetforge.data.WidgetStore
+import app.widgetforge.render.BackgroundPainter
+import app.widgetforge.render.Colors
+import app.widgetforge.render.Dynamic
+import app.widgetforge.render.Images
+import app.widgetforge.spec.Background
+import app.widgetforge.spec.Node
+import app.widgetforge.spec.WidgetSpec
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Fond « fond d'écran » derrière les aperçus pour juger la transparence. */
+@Composable
+fun PreviewFrame(spec: WidgetSpec?, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF1E2A4A), Color(0xFF5B3F6E), Color(0xFFB87A8F))))
+            .padding(18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (spec != null) WidgetPreview(spec, Modifier.fillMaxWidth()) else Text("Aperçu indisponible", color = Color.White)
+    }
+}
+
+@Composable
+fun WidgetPreview(spec: WidgetSpec, modifier: Modifier = Modifier) {
+    val ratio = (spec.design.width / spec.design.height).coerceIn(0.4f, 4f)
+    BoxWithConstraints(modifier.aspectRatio(ratio)) {
+        val scale = maxWidth.value / spec.design.width
+        val radius = spec.radius * scale
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind { drawBg(spec.background, radius * density) }
+                .padding((spec.padding * scale).dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            PNode(spec.root, spec, scale, Modifier.fillMaxSize(), null)
+        }
+    }
+}
+
+private fun DrawScope.drawBg(bg: Background, r: Float) {
+    val cols = BackgroundPainter.colors(bg)
+    if (cols.isEmpty()) return
+    val brush = if (cols.distinct().size == 1) {
+        SolidColor(Color(cols[0]))
+    } else {
+        val p = BackgroundPainter.points(bg.angle, size.width, size.height)
+        Brush.linearGradient(cols.map { Color(it) }, start = Offset(p[0], p[1]), end = Offset(p[2], p[3]))
+    }
+    drawRoundRect(brush = brush, cornerRadius = CornerRadius(r, r))
+}
+
+@Composable
+private fun rememberNow(): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000 - now % 1000)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}
+
+private fun hAlign(a: String?, d: Alignment.Horizontal) = when (a) {
+    "start", "left" -> Alignment.Start
+    "center" -> Alignment.CenterHorizontally
+    "end", "right" -> Alignment.End
+    else -> d
+}
+
+private fun vAlign(a: String?, d: Alignment.Vertical) = when (a) {
+    "top" -> Alignment.Top
+    "center" -> Alignment.CenterVertically
+    "bottom" -> Alignment.Bottom
+    else -> d
+}
+
+private fun boxAlign(h: String?, v: String?): Alignment = when (v) {
+    "top" -> when (h) { "start", "left" -> Alignment.TopStart; "end", "right" -> Alignment.TopEnd; else -> Alignment.TopCenter }
+    "bottom" -> when (h) { "start", "left" -> Alignment.BottomStart; "end", "right" -> Alignment.BottomEnd; else -> Alignment.BottomCenter }
+    else -> when (h) { "start", "left" -> Alignment.CenterStart; "end", "right" -> Alignment.CenterEnd; else -> Alignment.Center }
+}
+
+private fun weightOf(w: String?) = when (w) {
+    "thin" -> FontWeight.Thin
+    "light" -> FontWeight.Light
+    "medium" -> FontWeight.Medium
+    "bold" -> FontWeight.Bold
+    "black" -> FontWeight.Black
+    else -> FontWeight.Normal
+}
+
+private fun familyOf(f: String?) = when (f) {
+    "serif" -> FontFamily.Serif
+    "mono" -> FontFamily.Monospace
+    "cursive" -> FontFamily.Cursive
+    else -> FontFamily.SansSerif
+}
+
+private fun textAlignOf(a: String?) = when (a) {
+    "center" -> TextAlign.Center
+    "end", "right" -> TextAlign.End
+    else -> TextAlign.Start
+}
+
+@Composable
+private fun PText(text: String, n: Node, s: Float, m: Modifier, inherited: String?) {
+    Text(
+        text = text,
+        modifier = m,
+        color = Color(Colors.parse(n.color, Colors.WHITE)),
+        fontSize = (n.size * s).sp,
+        fontWeight = weightOf(n.weight),
+        fontFamily = familyOf(n.font),
+        textAlign = textAlignOf(n.align ?: inherited),
+        maxLines = n.maxLines ?: Int.MAX_VALUE,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited: String?) {
+    val ctx = LocalContext.current
+    var m = base
+    n.width?.let { m = m.width((it * s).dp) }
+    n.height?.let { m = m.height((it * s).dp) }
+    n.background?.let { bg ->
+        val r = (n.radius ?: 0f) * s
+        m = m.drawBehind { drawBg(bg, r * density) }
+    }
+    n.padding?.let { m = m.padding((it * s).dp) }
+    val gap = (n.spacing * s).dp
+
+    when (n.type) {
+        "column" -> Column(
+            modifier = m,
+            verticalArrangement = Arrangement.spacedBy(gap, vAlign(n.valign, Alignment.CenterVertically)),
+            horizontalAlignment = hAlign(n.align, Alignment.Start),
+        ) {
+            n.children.take(10).forEach { c ->
+                PNode(c, spec, s, if (c.fill) Modifier.weight(1f) else Modifier, n.align ?: inherited)
+            }
+        }
+
+        "row" -> Row(
+            modifier = m,
+            horizontalArrangement = Arrangement.spacedBy(gap, hAlign(n.align, Alignment.Start)),
+            verticalAlignment = vAlign(n.valign, Alignment.CenterVertically),
+        ) {
+            n.children.take(10).forEach { c ->
+                PNode(c, spec, s, if (c.fill) Modifier.weight(1f) else Modifier, inherited)
+            }
+        }
+
+        "box", "stack" -> Box(m, contentAlignment = boxAlign(n.align, n.valign)) {
+            n.children.take(10).forEach { c -> PNode(c, spec, s, Modifier, n.align ?: inherited) }
+        }
+
+        "text" -> PText(Dynamic.expand(ctx, n.text.orEmpty()), n, s, m, inherited)
+
+        "clock", "date" -> {
+            val now = rememberNow()
+            val pattern = n.format ?: if (n.type == "clock") "HH:mm" else "EEEE d MMMM"
+            val fmt = remember(pattern) {
+                runCatching { SimpleDateFormat(pattern, Locale.getDefault()) }.getOrElse { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+            }
+            PText(fmt.format(Date(now)), n, s, m, inherited)
+        }
+
+        "progress" -> {
+            val p = Dynamic.progress(ctx, n.source)
+            val h = (n.height ?: 6f) * s
+            val shape = RoundedCornerShape(50)
+            Box(
+                (if (n.width == null) m.fillMaxWidth() else m)
+                    .height(h.dp)
+                    .clip(shape)
+                    .background(Color(Colors.parse(n.track, 0x33FFFFFF))),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(p)
+                        .clip(shape)
+                        .background(Color(Colors.parse(n.color, Colors.WHITE))),
+                )
+            }
+        }
+
+        "image" -> {
+            val file = WidgetStore.get(ctx).asset(spec.id, n.src)
+            val bmp = remember(file?.path) { file?.let { Images.decode(it, 512) } }
+            if (bmp != null) {
+                Image(bmp.asImageBitmap(), contentDescription = null, modifier = m, contentScale = ContentScale.Fit)
+            } else {
+                Box(
+                    m.size(((n.width ?: 32f) * s).dp, ((n.height ?: 32f) * s).dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0x33FFFFFF)),
+                )
+            }
+        }
+
+        "spacer" -> Spacer(if (n.width == null && n.height == null) m.size((n.size * s).dp) else m)
+    }
+}

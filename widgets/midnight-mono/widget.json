@@ -1,0 +1,20 @@
+{
+  "id": "midnight-mono",
+  "name": "Midnight Mono",
+  "description": "Horloge monospace minimaliste sur fond noir translucide.",
+  "author": "WidgetForge",
+  "version": 1,
+  "tags": ["horloge", "minimal"],
+  "design": { "width": 280, "height": 140 },
+  "background": { "type": "color", "color": "#D90B0D12" },
+  "radius": 26,
+  "padding": 16,
+  "tap": "clock",
+  "root": {
+    "type": "column", "align": "center", "valign": "center", "spacing": 4,
+    "children": [
+      { "type": "clock", "format": "HH:mm", "size": 52, "font": "mono" },
+      { "type": "date", "format": "EEE dd.MM", "size": 13, "font": "mono", "color": "#99FFFFFF" }
+    ]
+  }
+}

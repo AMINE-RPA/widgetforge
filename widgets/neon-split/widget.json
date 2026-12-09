@@ -1,0 +1,24 @@
+{
+  "id": "neon-split",
+  "name": "Neon Split",
+  "description": "Horloge néon rose et infos du jour en cyan.",
+  "author": "WidgetForge",
+  "version": 1,
+  "tags": ["horloge", "néon"],
+  "design": { "width": 330, "height": 150 },
+  "background": { "type": "gradient", "colors": ["#0F0C29", "#302B63", "#24243E"], "angle": 135 },
+  "radius": 28,
+  "padding": 20,
+  "tap": "clock",
+  "root": {
+    "type": "row", "valign": "center", "spacing": 14,
+    "children": [
+      { "type": "clock", "format": "HH:mm", "size": 54, "weight": "black", "color": "#FF2E97" },
+      { "type": "column", "fill": true, "align": "end", "valign": "center", "spacing": 2, "children": [
+        { "type": "date", "format": "EEEE", "size": 16, "weight": "bold", "color": "#00F0FF" },
+        { "type": "date", "format": "d MMMM", "size": 14, "color": "#E6FFFFFF" },
+        { "type": "text", "text": "{battery} % 🔋", "size": 12, "color": "#99FFFFFF" }
+      ]}
+    ]
+  }
+}

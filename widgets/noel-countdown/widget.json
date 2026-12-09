@@ -1,0 +1,21 @@
+{
+  "id": "noel-countdown",
+  "name": "Compte à rebours Noël",
+  "description": "Nombre de jours avant le 25 décembre, chaque année.",
+  "author": "WidgetForge",
+  "version": 1,
+  "tags": ["compte à rebours", "fêtes"],
+  "design": { "width": 220, "height": 180 },
+  "background": { "type": "gradient", "colors": ["#C31432", "#240B36"], "angle": 160 },
+  "radius": 28,
+  "padding": 16,
+  "tap": "none",
+  "root": {
+    "type": "column", "align": "center", "valign": "center", "spacing": 2,
+    "children": [
+      { "type": "text", "text": "🎄", "size": 28 },
+      { "type": "text", "text": "{daysUntil:12-25}", "size": 50, "weight": "bold" },
+      { "type": "text", "text": "jours avant Noël", "size": 14, "color": "#E6FFFFFF" }
+    ]
+  }
+}

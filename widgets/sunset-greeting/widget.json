@@ -1,0 +1,21 @@
+{
+  "id": "sunset-greeting",
+  "name": "Sunset",
+  "description": "Salutation selon l'heure, horloge et date sur un dégradé coucher de soleil.",
+  "author": "WidgetForge",
+  "version": 1,
+  "tags": ["horloge", "dégradé"],
+  "design": { "width": 320, "height": 170 },
+  "background": { "type": "gradient", "colors": ["#F857A6", "#FF5858", "#FFB347"], "angle": 110 },
+  "radius": 28,
+  "padding": 20,
+  "tap": "clock",
+  "root": {
+    "type": "column", "align": "start", "valign": "center", "spacing": 0,
+    "children": [
+      { "type": "text", "text": "{greeting}", "size": 20, "weight": "medium", "color": "#F2FFFFFF" },
+      { "type": "clock", "format": "HH:mm", "size": 54, "weight": "light" },
+      { "type": "date", "format": "EEEE d MMMM", "size": 14, "color": "#E6FFFFFF" }
+    ]
+  }
+}

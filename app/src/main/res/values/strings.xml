@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WidgetForge</string>
+    <string name="widget_label">WidgetForge</string>
+    <string name="widget_description">Affiche l\'un de vos widgets installés depuis le catalogue GitHub.</string>
+</resources>

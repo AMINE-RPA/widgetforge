@@ -1,0 +1,21 @@
+{
+  "id": "battery-glow",
+  "name": "Battery Glow",
+  "description": "Niveau de batterie avec une barre lumineuse.",
+  "author": "WidgetForge",
+  "version": 1,
+  "tags": ["batterie"],
+  "design": { "width": 220, "height": 150 },
+  "background": { "type": "gradient", "colors": ["#11998E", "#38EF7D"], "angle": 135 },
+  "radius": 26,
+  "padding": 18,
+  "tap": "none",
+  "root": {
+    "type": "column", "align": "start", "valign": "center", "spacing": 6,
+    "children": [
+      { "type": "text", "text": "Batterie", "size": 13, "weight": "medium", "color": "#CCFFFFFF" },
+      { "type": "text", "text": "{battery} %", "size": 44, "weight": "light" },
+      { "type": "progress", "source": "battery", "height": 8, "color": "#FFFFFF", "track": "#40FFFFFF" }
+    ]
+  }
+}
