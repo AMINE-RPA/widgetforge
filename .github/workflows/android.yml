@@ -33,10 +33,15 @@ jobs:
       - name: Clé de signature
         env:
           KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.SIGNING_STORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/release.p12"
             echo "SIGNING_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+            # Alias réel de la clé (les .p12 créés sous Windows ont un alias généré)
+            ALIAS=$(keytool -list -keystore "$RUNNER_TEMP/release.p12" -storetype PKCS12 -storepass "$STORE_PW" | grep -i PrivateKeyEntry | head -n1 | cut -d, -f1)
+            echo "::add-mask::$ALIAS"
+            echo "SIGNING_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
           else
             echo "::warning::Aucun secret SIGNING_KEYSTORE_BASE64 : APK signé avec une clé de debug temporaire"
           fi
@@ -44,7 +49,6 @@ jobs:
       - name: Compiler l'APK
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Préparer l'APK

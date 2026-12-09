@@ -76,8 +76,27 @@ augmentez `version` : l'app affichera **Mettre à jour**.
 | `progress` | barre de progression | `source` (day/week/month/year/battery), `height`, `color`, `track` |
 | `image` | image du paquet | `src` (ex. `logo.png`), `width`, `height` |
 | `spacer` | espace | `size`, ou `fill: true` pour occuper l'espace restant |
+| `sunarc` | course du soleil sur 24 h (lever, coucher, position actuelle) | `height`, `color`, `track` |
 
-Attributs communs : `width`, `height`, `padding`, `background` (couleur), `radius`, `fill` (prend la place restante dans une ligne ou une colonne).
+Attributs communs : `width`, `height`, `padding`, `background` (couleur), `radius`, `fill` (prend la place restante dans une ligne ou une colonne),
+`tap` (action au toucher de cet élément), `upper` (texte en majuscules).
+
+### Interactions (`tap`)
+
+Sur le widget entier ou sur n'importe quel élément :
+`app`, `config`, `clock`, `calendar`, une URL, `refresh` (actualise la météo),
+`counter:+1`, `counter:-1`, `counter:reset`, `counter:set:5`. Le compteur s'affiche avec `{counter}` ou une barre
+`progress` avec `source: "counter"` et `max`. Ajoutez `"counterReset": "daily"` au widget pour le remettre à zéro chaque jour.
+
+### Météo
+
+Choisissez la ville dans l'app (⚙ Réglages). Données [Open-Meteo](https://open-meteo.com), gratuites et sans clé. Elles sont actualisées toutes les 30 min, et seulement si un widget placé les affiche.
+Jetons : `{temp}` `{feels}` `{humidity}` `{wind}` `{weatherIcon}` `{weather}` `{city}` `{sunrise}` `{sunset}` `{daylight}` `{daylightH}` `{daylightM}`.
+
+## Site
+
+Le dossier `docs/` est publié sur GitHub Pages. Le site charge le catalogue, anime les widgets en direct, rend les interactions utilisables
+(compteurs, actualisation) et propose une page **Télécharger** pour l'APK.
 
 - `weight` : `thin`, `light`, `normal`, `medium`, `bold`, `black`
 - `font` : `sans`, `serif`, `mono`, `condensed`, `cursive`

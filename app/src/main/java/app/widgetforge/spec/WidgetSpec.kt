@@ -47,6 +47,11 @@ data class Node(
     val radius: Float? = null,
     val fill: Boolean = false,
     val maxLines: Int? = null,
+    /** Action au toucher de cet élément (voir WidgetSpec.tap) + refresh, counter:+1, counter:-1, counter:reset, counter:set:N */
+    val tap: String? = null,
+    val upper: Boolean = false,
+    /** Valeur maximale pour progress source=counter. */
+    val max: Float? = null,
 )
 
 @Serializable
@@ -62,14 +67,24 @@ data class WidgetSpec(
     val radius: Float = 24f,
     val padding: Float = 16f,
     val tap: String = "app",
+    /** "daily" : le compteur repart de zéro chaque jour. */
+    val counterReset: String? = null,
     val root: Node,
 ) {
     /** Vrai si le widget affiche des données qui doivent être rafraîchies périodiquement. */
     val needsRefresh: Boolean get() = root.isDynamic()
+
+    /** Vrai si le widget affiche la météo ou le soleil. */
+    val usesWeather: Boolean get() = root.isWeather()
 }
 
+private val WEATHER_TOKENS = listOf("{temp", "{city", "{weather", "{sunrise", "{sunset", "{daylight", "{feels", "{humidity", "{wind")
+
 private fun Node.isDynamic(): Boolean =
-    type == "progress" || (text?.contains('{') == true) || children.any { it.isDynamic() }
+    type == "progress" || type == "sunarc" || (text?.contains('{') == true) || children.any { it.isDynamic() }
+
+private fun Node.isWeather(): Boolean =
+    type == "sunarc" || WEATHER_TOKENS.any { text?.contains(it) == true } || children.any { it.isWeather() }
 
 @Serializable
 data class CatalogEntry(

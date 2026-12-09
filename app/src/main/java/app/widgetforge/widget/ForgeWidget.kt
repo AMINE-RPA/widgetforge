@@ -19,7 +19,11 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.actionRunCallback
+import app.widgetforge.render.SunArc
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -73,22 +77,42 @@ class ForgeWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         provideContent {
             // Lire l'état force une recomposition à chaque rafraîchissement.
-            currentState<Preferences>()
+            val state = currentState<Preferences>()
             val ctx = LocalContext.current
             val widgetId = Bindings.get(ctx, appWidgetId)
             val spec = widgetId?.let { WidgetStore.get(ctx).load(it) }
-            if (spec == null) Unbound(appWidgetId, missing = widgetId != null) else SpecContent(spec, appWidgetId)
+            if (spec == null) {
+                Unbound(appWidgetId, missing = widgetId != null)
+            } else {
+                SpecContent(spec, appWidgetId, WidgetAction.counterOf(state, spec))
+            }
         }
     }
 }
 
-private class Ctx(val context: Context, val spec: WidgetSpec, val scale: Float)
+private class Ctx(
+    val context: Context,
+    val spec: WidgetSpec,
+    val scale: Float,
+    val appWidgetId: Int,
+    val counter: Int,
+    val innerWidthDp: Float,
+)
 
 private fun configIntent(context: Context, appWidgetId: Int): Intent =
     Intent(context, ConfigActivity::class.java)
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         .setData(Uri.parse("widgetforge://config/$appWidgetId"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+/** Action Glance pour une valeur de `tap` (ouvrir une app/URL, ou action interne : refresh, counter:…). */
+private fun tapAction(context: Context, tap: String?, appWidgetId: Int): Action? {
+    if (tap.isNullOrBlank() || tap == "none") return null
+    if (tap == "refresh" || tap.startsWith("counter:")) {
+        return actionRunCallback<WidgetAction>(actionParametersOf(WidgetAction.OP to tap))
+    }
+    return tapIntent(context, tap, appWidgetId)?.let { actionStartActivity(it) }
+}
 
 private fun tapIntent(context: Context, tap: String, appWidgetId: Int): Intent? {
     val intent = when {
@@ -122,7 +146,7 @@ private fun Unbound(appWidgetId: Int, missing: Boolean) {
 }
 
 @Composable
-private fun SpecContent(spec: WidgetSpec, appWidgetId: Int) {
+private fun SpecContent(spec: WidgetSpec, appWidgetId: Int, counter: Int) {
     val context = LocalContext.current
     val size = LocalSize.current
     val wDp = max(size.width.value, 40f)
@@ -136,10 +160,11 @@ private fun SpecContent(spec: WidgetSpec, appWidgetId: Int) {
 
     var modifier = GlanceModifier.fillMaxSize()
     if (bg != null) modifier = modifier.background(ImageProvider(bg), ContentScale.FillBounds)
-    tapIntent(context, spec.tap, appWidgetId)?.let { modifier = modifier.clickable(actionStartActivity(it)) }
+    tapAction(context, spec.tap, appWidgetId)?.let { modifier = modifier.clickable(it) }
 
+    val ctx = Ctx(context, spec, scale, appWidgetId, counter, wDp - 2 * spec.padding * scale)
     Box(modifier = modifier.padding((spec.padding * scale).dp), contentAlignment = Alignment.Center) {
-        RenderNode(spec.root, Ctx(context, spec, scale), GlanceModifier.fillMaxSize(), inheritedAlign = null)
+        RenderNode(spec.root, ctx, GlanceModifier.fillMaxSize(), inheritedAlign = null)
     }
 }
 
@@ -189,6 +214,7 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
         n.radius?.let { m = m.cornerRadius((it * s).dp) }
     }
     n.padding?.let { m = m.padding((it * s).dp) }
+    tapAction(r.context, n.tap, r.appWidgetId)?.let { m = m.clickable(it) }
     val gap = (n.spacing * s).dp
 
     when (n.type) {
@@ -227,7 +253,7 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
         }
 
         "text" -> Text(
-            text = Dynamic.expand(r.context, n.text.orEmpty()),
+            text = Dynamic.expand(r.context, n.text.orEmpty(), r.counter, n.upper),
             modifier = m,
             maxLines = n.maxLines ?: Int.MAX_VALUE,
             style = TextStyle(
@@ -254,7 +280,7 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
             var pm = if (n.width == null) m.fillMaxWidth() else m
             pm = pm.height(h.dp).cornerRadius((h / 2f).dp)
             LinearProgressIndicator(
-                progress = Dynamic.progress(r.context, n.source),
+                progress = Dynamic.progress(r.context, n.source, r.counter, n.max),
                 modifier = pm,
                 color = ColorProvider(Color(Colors.parse(n.color, Colors.WHITE))),
                 backgroundColor = ColorProvider(Color(Colors.parse(n.track, 0x33FFFFFF))),
@@ -270,6 +296,29 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
                     contentDescription = null,
                     modifier = m,
                     contentScale = ContentScale.Fit,
+                )
+            }
+        }
+
+        "sunarc" -> {
+            val hDp = (n.height ?: 48f) * s
+            val wDp = ((n.width ?: (r.innerWidthDp / s)) * s).coerceAtLeast(16f)
+            val density = r.context.resources.displayMetrics.density
+            val k = min(density, 900f / wDp)
+            val bmp = SunArc.bitmap(
+                r.context,
+                (wDp * k).toInt(),
+                (hDp * k).toInt(),
+                Colors.parse(n.color, 0xFFFFC86B.toInt()),
+                Colors.parse(n.track, 0x80FFFFFF.toInt()),
+                k,
+            )
+            if (bmp != null) {
+                Image(
+                    provider = ImageProvider(bmp),
+                    contentDescription = null,
+                    modifier = (if (n.width == null) m.fillMaxWidth() else m).height(hDp.dp),
+                    contentScale = ContentScale.FillBounds,
                 )
             }
         }

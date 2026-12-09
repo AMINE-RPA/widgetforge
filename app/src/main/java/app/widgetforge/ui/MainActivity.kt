@@ -62,7 +62,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import app.widgetforge.BuildConfig
+import app.widgetforge.data.WeatherLocation
 import app.widgetforge.spec.CatalogEntry
 import app.widgetforge.spec.WidgetSpec
 
@@ -128,7 +131,13 @@ private fun MainScreen(vm: MainViewModel) {
     }
 
     if (showSettings) {
-        SettingsDialog(s, onDismiss = { showSettings = false }, onSave = { r, b -> vm.setSource(r, b); showSettings = false })
+        SettingsDialog(
+            s,
+            onDismiss = { showSettings = false },
+            onSave = { r, b -> vm.setSource(r, b); showSettings = false },
+            onSearchCity = vm::searchCity,
+            onPickCity = vm::setCity,
+        )
     }
 
     confirmDelete?.let { spec ->
@@ -255,15 +264,38 @@ private fun InfoCard(title: String, body: String) {
 }
 
 @Composable
-private fun SettingsDialog(s: UiState, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+private fun SettingsDialog(
+    s: UiState,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit,
+    onSearchCity: (String) -> Unit,
+    onPickCity: (WeatherLocation) -> Unit,
+) {
     var repo by remember { mutableStateOf(s.repo) }
     var branch by remember { mutableStateOf(s.branch) }
+    var cityQuery by remember { mutableStateOf("") }
     val ctx = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Réglages") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text("Ville pour la météo : ${s.city?.let { "${it.name} (${it.detail})" } ?: "non définie"}", style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = cityQuery,
+                        onValueChange = { cityQuery = it },
+                        label = { Text("Rechercher une ville") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { onSearchCity(cityQuery) }) { Text("OK") }
+                }
+                s.cityResults.forEach { loc ->
+                    TextButton(onClick = { onPickCity(loc) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("${loc.name} — ${loc.detail}", modifier = Modifier.fillMaxWidth())
+                    }
+                }
                 OutlinedTextField(value = repo, onValueChange = { repo = it }, label = { Text("Dépôt GitHub (propriétaire/nom)") }, singleLine = true)
                 OutlinedTextField(value = branch, onValueChange = { branch = it }, label = { Text("Branche") }, singleLine = true)
                 Text("Version de l'app : ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)

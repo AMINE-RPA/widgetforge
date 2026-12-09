@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WidgetForge · Widgets Android</title>
+  <meta name="description" content="Catalogue de widgets Android WidgetForge : aperçus en direct et interactifs.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@100;300;400;500;700;900&family=Roboto+Condensed:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html"><span class="logo"><i></i></span>WidgetForge</a>
+    <nav>
+      <a href="index.html" data-page="widgets">Widgets</a>
+      <a href="#" data-repo-link target="_blank" rel="noopener">GitHub</a>
+      <a href="download.html" data-page="download" class="cta">Télécharger</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Des widgets Android beaux, fluides et légers</h1>
+      <p>Tous les widgets publiés sur GitHub, chargés et animés en direct. Ceux marqués <span class="badge">interactif</span>
+        réagissent au toucher comme sur votre téléphone : compteurs, actualisation de la météo…
+        Installez-les ensuite en un geste depuis l'app WidgetForge.</p>
+    </section>
+
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Rechercher un widget…" aria-label="Rechercher">
+      <div class="tags" id="tagbar"></div>
+      <div class="grow"></div>
+      <div class="city" id="city">
+        Météo : <strong id="cityName">…</strong>
+        <input type="text" id="cityInput" placeholder="Changer de ville" aria-label="Ville">
+        <button class="btn" id="geo" title="Utiliser ma position">📍</button>
+        <div class="results" id="results" hidden></div>
+      </div>
+      <div class="wallpapers" id="walls" aria-label="Fond d'écran"></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden></div>
+  </main>
+
+  <script src="render.js"></script>
+  <script src="site.js"></script>
+  <script>
+  (async function () {
+    const WF = window.WidgetForge, S = window.Site;
+    S.setActiveNav();
+
+    const WALLS = [
+      ["Lac", "linear-gradient(180deg,#b9d3dd 0%,#8fb5c0 38%,#3f6f73 62%,#2b5458 78%,#1d3a3d 100%)"],
+      ["Nuit", "radial-gradient(120% 90% at 20% 10%,#3b3f8f 0%,#141633 55%,#07080f 100%)"],
+      ["Aube", "linear-gradient(160deg,#ffd3a5 0%,#fd6585 55%,#6a3093 100%)"],
+      ["Forêt", "linear-gradient(170deg,#9bc5a0 0%,#4a7c59 45%,#1f3b2c 100%)"],
+      ["Clair", "linear-gradient(160deg,#eef2f7 0%,#d7dee9 100%)"],
+    ];
+    let wall = Number(localStorage.getItem("wf.wall") || 0);
+    let widgets = [], tag = null, query = "";
+    const scales = JSON.parse(localStorage.getItem("wf.scales") || "{}");
+    const grid = document.getElementById("grid"), empty = document.getElementById("empty");
+
+    const hooks = {
+      toast: S.toast,
+      assetUrl: S.assetUrl,
+      rerender: () => renderAll(),
+      refreshWeather: async (force) => {
+        try { await WF.fetchWeather(); renderAll(); if (force) S.toast("Météo actualisée"); }
+        catch (e) { S.toast("Météo indisponible : " + e.message); }
+      },
+    };
+
+    // Fonds d'écran
+    const walls = document.getElementById("walls");
+    WALLS.forEach(([name, css], i) => {
+      const b = document.createElement("button");
+      b.title = name; b.style.background = css;
+      b.onclick = () => { wall = i; localStorage.setItem("wf.wall", i); renderAll(); };
+      walls.appendChild(b);
+    });
+
+    // Ville météo
+    const cityName = document.getElementById("cityName"), cityInput = document.getElementById("cityInput"), results = document.getElementById("results");
+    function showCity() { cityName.textContent = WF.state.location.name; }
+    showCity();
+    let searchTimer;
+    cityInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      const q = cityInput.value.trim();
+      if (q.length < 2) { results.hidden = true; return; }
+      searchTimer = setTimeout(async () => {
+        const list = await WF.searchCity(q).catch(() => []);
+        results.innerHTML = list.length ? "" : '<button disabled>Aucun résultat</button>';
+        list.forEach((loc) => {
+          const b = document.createElement("button");
+          b.innerHTML = `${loc.name} <small>${loc.detail}</small>`;
+          b.onclick = () => { WF.setLocation(loc); showCity(); results.hidden = true; cityInput.value = ""; hooks.refreshWeather(); };
+          results.appendChild(b);
+        });
+        results.hidden = false;
+      }, 300);
+    });
+    document.addEventListener("click", (e) => { if (!document.getElementById("city").contains(e.target)) results.hidden = true; });
+    document.getElementById("geo").onclick = () => {
+      if (!navigator.geolocation) return S.toast("Géolocalisation indisponible");
+      navigator.geolocation.getCurrentPosition((p) => {
+        WF.setLocation({ name: "Ma position", detail: "", lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) });
+        showCity(); hooks.refreshWeather();
+      }, () => S.toast("Position refusée"));
+    };
+
+    // Recherche + tags
+    document.getElementById("q").addEventListener("input", (e) => { query = e.target.value.toLowerCase(); renderAll(); });
+    function renderTags() {
+      const all = [...new Set(widgets.flatMap((w) => w.tags || []))].sort();
+      const bar = document.getElementById("tagbar");
+      bar.innerHTML = "";
+      [null, ...all].forEach((t) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (t === tag ? " on" : "");
+        b.textContent = t || "Tous";
+        b.onclick = () => { tag = t; renderTags(); renderAll(); };
+        bar.appendChild(b);
+      });
+    }
+
+    function renderAll() {
+      walls.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === wall));
+      const list = widgets.filter((w) =>
+        (!tag || (w.tags || []).includes(tag)) &&
+        (!query || `${w.name} ${w.description} ${(w.tags || []).join(" ")}`.toLowerCase().includes(query)));
+      grid.innerHTML = "";
+      empty.hidden = list.length > 0;
+      if (!list.length) empty.textContent = widgets.length ? "Aucun widget ne correspond." : "Aucun widget publié pour l'instant.";
+      list.forEach((w) => {
+        if (!w.spec) return;
+        const card = document.createElement("article");
+        card.className = "card";
+        const stage = document.createElement("div");
+        stage.className = "stage";
+        stage.style.background = WALLS[wall][1];
+        card.appendChild(stage);
+
+        const scale = scales[w.id] ?? 1;
+        const fit = () => Math.min(scale, (stage.clientWidth - 36) / (w.spec.design?.width ?? 320));
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const interactive = WF.isInteractive(w.spec);
+        meta.innerHTML = `
+          <div class="row"><h3></h3>${interactive ? '<span class="badge">interactif</span>' : ""}
+            <label class="size">Taille <input type="range" min="60" max="140" value="${Math.round(scale * 100)}"></label></div>
+          <p></p>
+          <div class="row"><div class="tags"></div><span class="small" style="margin-left:auto">v${w.version} · ${(w.bytes / 1024).toFixed(1)} Ko</span></div>`;
+        meta.querySelector("h3").textContent = w.name;
+        meta.querySelector("p").textContent = w.description || "";
+        (w.tags || []).forEach((t) => { const s = document.createElement("span"); s.className = "tag"; s.textContent = t; meta.querySelector(".tags").appendChild(s); });
+        meta.querySelector("input").addEventListener("input", (e) => {
+          scales[w.id] = e.target.value / 100;
+          localStorage.setItem("wf.scales", JSON.stringify(scales));
+          S.mount(stage, w.spec, Math.min(scales[w.id], (stage.clientWidth - 36) / (w.spec.design?.width ?? 320)), hooks);
+        });
+        card.appendChild(meta);
+        grid.appendChild(card);
+        requestAnimationFrame(() => S.mount(stage, w.spec, fit(), hooks));
+      });
+    }
+
+    // Horloges en direct, arcs solaires chaque minute
+    setInterval(() => WF.tick(grid), 1000);
+    setInterval(() => WF.drawArcs(grid), 60000);
+    setInterval(() => hooks.refreshWeather(), 30 * 60000);
+    window.addEventListener("resize", () => { clearTimeout(window.__rz); window.__rz = setTimeout(renderAll, 150); });
+
+    await WF.initBattery();
+    try {
+      widgets = await S.loadCatalog();
+      // Préchargement des images des widgets
+      widgets.forEach((w) => JSON.stringify(w.spec || {}).replace(/"src"\s*:\s*"([^"]+)"/g, (_, src) => { new Image().src = S.assetUrl(w, src); }));
+    } catch (e) {
+      empty.hidden = false;
+      empty.textContent = "Impossible de charger le catalogue : " + e.message;
+    }
+    renderTags();
+    renderAll();
+    hooks.refreshWeather();
+  })();
+  </script>
+</body>
+</html>

@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.widgetforge.data.Bindings
 import app.widgetforge.data.CatalogRepository
+import app.widgetforge.data.WeatherLocation
+import app.widgetforge.data.WeatherStore
 import app.widgetforge.data.WidgetStore
 import app.widgetforge.spec.CatalogEntry
 import app.widgetforge.spec.WidgetSpec
@@ -30,12 +32,14 @@ data class UiState(
     val storage: Long = 0,
     val error: String? = null,
     val message: String? = null,
+    val city: WeatherLocation? = null,
+    val cityResults: List<WeatherLocation> = emptyList(),
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repository = CatalogRepository(app)
     private val store = WidgetStore.get(app)
-    private val _state = MutableStateFlow(UiState(repo = repository.repo, branch = repository.branch))
+    private val _state = MutableStateFlow(UiState(repo = repository.repo, branch = repository.branch, city = WeatherStore.location(app)))
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
@@ -106,6 +110,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         repository.branch = branch
         _state.update { it.copy(repo = repository.repo, branch = repository.branch, catalog = emptyList()) }
         refresh()
+    }
+
+    fun searchCity(query: String) {
+        if (query.isBlank()) return
+        viewModelScope.launch {
+            val res = runCatching { WeatherStore.search(query) }.getOrElse {
+                say("Recherche impossible : ${it.message}")
+                emptyList()
+            }
+            if (res.isEmpty()) say("Aucune ville trouvée")
+            _state.update { it.copy(cityResults = res) }
+        }
+    }
+
+    fun setCity(loc: WeatherLocation) {
+        WeatherStore.setLocation(getApplication(), loc)
+        _state.update { it.copy(city = loc, cityResults = emptyList()) }
+        viewModelScope.launch {
+            WeatherStore.refresh(getApplication(), force = true)
+            WidgetUpdater.refreshAll(getApplication())
+            reloadLocal()
+            say("Météo : ${loc.name}")
+        }
     }
 
     fun consumeMessage() {

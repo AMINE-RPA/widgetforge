@@ -1,0 +1,40 @@
+{
+  "id": "glass-weather",
+  "name": "Glass Météo",
+  "description": "Heure en grand, météo, durée du jour et course du soleil sur un fond verre dépoli. Touchez la température pour actualiser.",
+  "author": "WidgetForge",
+  "version": 1,
+  "tags": ["météo", "horloge", "soleil", "interactif"],
+  "design": { "width": 340, "height": 180 },
+  "background": { "type": "gradient", "colors": ["#A68FB3BC", "#8C4F7A86", "#B3365A63"], "angle": 165 },
+  "radius": 30,
+  "padding": 18,
+  "tap": "clock",
+  "root": {
+    "type": "column", "align": "start", "valign": "center", "spacing": 2,
+    "children": [
+      { "type": "row", "children": [
+        { "type": "text", "text": "{city}", "upper": true, "size": 11, "font": "mono", "color": "#D9FFFFFF" },
+        { "type": "spacer", "fill": true, "size": 1 },
+        { "type": "text", "text": "Jour {daylightH}h{daylightM}", "upper": true, "size": 11, "font": "mono", "color": "#D9FFFFFF" }
+      ]},
+      { "type": "row", "valign": "center", "children": [
+        { "type": "clock", "format": "HH:mm", "size": 60, "weight": "light" },
+        { "type": "spacer", "fill": true, "size": 1 },
+        { "type": "column", "align": "end", "valign": "center", "tap": "refresh", "children": [
+          { "type": "row", "valign": "center", "spacing": 4, "children": [
+            { "type": "text", "text": "{temp}°", "size": 30, "weight": "light" },
+            { "type": "text", "text": "{weatherIcon}", "size": 22 }
+          ]},
+          { "type": "text", "text": "{weather}", "size": 11, "color": "#CCFFFFFF" }
+        ]}
+      ]},
+      { "type": "sunarc", "height": 44, "color": "#FFC86B", "track": "#8CFFFFFF" },
+      { "type": "row", "children": [
+        { "type": "text", "text": "↑ {sunrise}", "size": 11, "font": "mono", "color": "#E6FFFFFF" },
+        { "type": "spacer", "fill": true, "size": 1 },
+        { "type": "text", "text": "↓ {sunset}", "size": 11, "font": "mono", "color": "#E6FFFFFF" }
+      ]}
+    ]
+  }
+}

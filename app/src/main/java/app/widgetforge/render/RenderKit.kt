@@ -5,11 +5,14 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.BatteryManager
+import app.widgetforge.data.WeatherStore
 import app.widgetforge.spec.Background
 import java.io.File
 import java.time.LocalDate
@@ -18,6 +21,7 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.WeekFields
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 
 object Colors {
@@ -119,7 +123,7 @@ object Dynamic {
 
     private fun dayFraction(): Double = LocalTime.now().toSecondOfDay() / 86400.0
 
-    fun progress(context: Context, source: String?): Float {
+    fun progress(context: Context, source: String?, counter: Int = 0, max: Float? = null): Float {
         val d = LocalDate.now()
         val f = dayFraction()
         val v = when (source) {
@@ -128,10 +132,22 @@ object Dynamic {
             "month" -> (d.dayOfMonth - 1 + f) / d.lengthOfMonth()
             "year" -> (d.dayOfYear - 1 + f) / d.lengthOfYear()
             "battery" -> battery(context) / 100.0
+            "counter" -> counter / (max ?: 10f).toDouble().coerceAtLeast(1.0)
+            "daylight" -> {
+                val (rise, set) = sunTimes(context)
+                val now = LocalTime.now().let { it.hour * 60 + it.minute }
+                ((now - rise).toDouble() / (set - rise).coerceAtLeast(1))
+            }
             else -> 0.0
         }
         return v.toFloat().coerceIn(0f, 1f)
     }
+
+    /** Lever / coucher en minutes depuis minuit (valeurs par défaut sans météo). */
+    fun sunTimes(context: Context): Pair<Int, Int> =
+        WeatherStore.snapshot(context)?.let { it.sunrise to it.sunset } ?: (6 * 60 + 30 to 19 * 60 + 30)
+
+    private fun hhmm(min: Int) = "%02d:%02d".format(min / 60, min % 60)
 
     fun daysUntil(arg: String): Long {
         val today = LocalDate.now()
@@ -157,11 +173,31 @@ object Dynamic {
         else -> "Bonne nuit"
     }
 
-    fun expand(context: Context, text: String): String {
-        if ('{' !in text) return text
-        return token.replace(text) { m ->
+    fun expand(context: Context, text: String, counter: Int = 0, upper: Boolean = false): String {
+        if ('{' !in text) return if (upper) text.uppercase() else text
+        val w by lazy { WeatherStore.snapshot(context) }
+        val out = token.replace(text) { m ->
             val arg = m.groupValues[2]
             when (val key = m.groupValues[1]) {
+                "counter" -> counter.toString()
+                "temp" -> w?.temp?.let { Math.round(it).toString() } ?: "--"
+                "feels" -> w?.feels?.let { Math.round(it).toString() } ?: "--"
+                "humidity" -> w?.humidity?.toString() ?: "--"
+                "wind" -> w?.wind?.let { Math.round(it).toString() } ?: "--"
+                "weatherIcon" -> w?.let { WeatherStore.icon(it.code, it.isDay) } ?: "🌡️"
+                "weather" -> w?.let { WeatherStore.label(it.code, it.isDay) } ?: "Choisissez une ville"
+                "city" -> WeatherStore.location(context)?.name ?: "Ville ?"
+                "sunrise" -> hhmm(sunTimes(context).first)
+                "sunset" -> hhmm(sunTimes(context).second)
+                "daylight", "daylightH", "daylightM" -> {
+                    val (rise, set) = sunTimes(context)
+                    val d = (set - rise).coerceAtLeast(0)
+                    when (key) {
+                        "daylightH" -> (d / 60).toString()
+                        "daylightM" -> (d % 60).toString()
+                        else -> "${d / 60}h ${d % 60}m"
+                    }
+                }
                 "battery" -> battery(context).toString()
                 "day%", "week%", "month%", "year%" -> (progress(context, key.dropLast(1)) * 100).toInt().toString()
                 "daysUntil" -> daysUntil(arg).toString()
@@ -173,5 +209,72 @@ object Dynamic {
                 else -> m.value
             }
         }
+        return if (upper) out.uppercase() else out
+    }
+}
+
+/** Courbe du soleil sur 24 h : partie diurne en surbrillance, point = position actuelle du soleil. */
+object SunArc {
+    fun bitmap(
+        context: Context,
+        w: Int,
+        h: Int,
+        color: Int,
+        track: Int,
+        density: Float,
+    ): Bitmap? {
+        if (w < 8 || h < 8) return null
+        val (rise, set) = Dynamic.sunTimes(context)
+        val now = LocalTime.now().let { it.hour * 60 + it.minute }
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val inset = 6f * density
+        val horizon = h * 0.62f
+        val noon = (rise + set) / 2f / 1440f
+        val c0 = cos(2 * Math.PI * (rise / 1440f - noon)).toFloat()
+        val k = min((horizon - h * 0.14f) / (1f - c0).coerceAtLeast(0.05f), (h * 0.96f - horizon) / (1f + c0).coerceAtLeast(0.05f))
+        fun x(t: Float) = inset + t * (w - 2 * inset)
+        fun y(t: Float) = horizon - k * (cos(2 * Math.PI * (t - noon)).toFloat() - c0)
+
+        val thin = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 1.4f * density; this.color = track
+        }
+        c.drawLine(0f, horizon, w.toFloat(), horizon, Paint(thin).apply { alpha = (Color.alpha(track) * 0.6f).toInt() })
+        val full = Path()
+        val steps = 96
+        for (i in 0..steps) {
+            val t = i / steps.toFloat()
+            if (i == 0) full.moveTo(x(t), y(t)) else full.lineTo(x(t), y(t))
+        }
+        c.drawPath(full, thin)
+
+        val day = Path()
+        val t0 = rise / 1440f
+        val t1 = set / 1440f
+        for (i in 0..48) {
+            val t = t0 + (t1 - t0) * i / 48f
+            if (i == 0) day.moveTo(x(t), y(t)) else day.lineTo(x(t), y(t))
+        }
+        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 3f * density; strokeCap = Paint.Cap.ROUND; this.color = color
+            setShadowLayer(6f * density, 0f, 0f, color)
+        }
+        c.drawPath(day, glow)
+
+        val dash = Paint(thin).apply { pathEffect = DashPathEffect(floatArrayOf(3f * density, 3f * density), 0f) }
+        c.drawLine(x(t0), horizon, x(t0), h.toFloat(), dash)
+        c.drawLine(x(t1), horizon, x(t1), h.toFloat(), dash)
+
+        val tn = now / 1440f
+        val isDay = now in rise..set
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = if (isDay) Color.WHITE else track
+            if (isDay) setShadowLayer(8f * density, 0f, 0f, color)
+        }
+        c.drawCircle(x(tn), y(tn), 4.5f * density, dot)
+        if (isDay) c.drawCircle(x(tn), y(tn), 4.5f * density, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 1.5f * density; this.color = color
+        })
+        return bmp
     }
 }

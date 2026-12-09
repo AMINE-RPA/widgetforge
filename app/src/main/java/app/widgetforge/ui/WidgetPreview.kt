@@ -48,6 +48,8 @@ import app.widgetforge.render.BackgroundPainter
 import app.widgetforge.render.Colors
 import app.widgetforge.render.Dynamic
 import app.widgetforge.render.Images
+import app.widgetforge.render.SunArc
+import androidx.compose.ui.platform.LocalDensity
 import app.widgetforge.spec.Background
 import app.widgetforge.spec.Node
 import app.widgetforge.spec.WidgetSpec
@@ -208,7 +210,21 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
             n.children.take(10).forEach { c -> PNode(c, spec, s, Modifier, n.align ?: inherited) }
         }
 
-        "text" -> PText(Dynamic.expand(ctx, n.text.orEmpty()), n, s, m, inherited)
+        "text" -> PText(Dynamic.expand(ctx, n.text.orEmpty(), 0, n.upper), n, s, m, inherited)
+
+        "sunarc" -> {
+            val h = (n.height ?: 48f) * s
+            BoxWithConstraints((if (n.width == null) m.fillMaxWidth() else m).height(h.dp)) {
+                val density = LocalDensity.current.density
+                val wPx = (maxWidth.value * density).toInt()
+                val hPx = (h * density).toInt()
+                val minute = rememberNow() / 60_000
+                val bmp = remember(wPx, hPx, minute) {
+                    SunArc.bitmap(ctx, wPx, hPx, Colors.parse(n.color, 0xFFFFC86B.toInt()), Colors.parse(n.track, 0x80FFFFFF.toInt()), density)
+                }
+                if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            }
+        }
 
         "clock", "date" -> {
             val now = rememberNow()
@@ -220,7 +236,7 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
         }
 
         "progress" -> {
-            val p = Dynamic.progress(ctx, n.source)
+            val p = Dynamic.progress(ctx, n.source, 0, n.max)
             val h = (n.height ?: 6f) * s
             val shape = RoundedCornerShape(50)
             Box(
