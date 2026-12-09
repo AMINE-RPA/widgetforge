@@ -1,0 +1,628 @@
+{
+  "schema": 1,
+  "widgets": [
+    {
+      "id": "year-progress",
+      "name": "Année en cours",
+      "description": "Pourcentage de l'année écoulé et jours restants.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "progression",
+        "calendrier"
+      ],
+      "package": "catalog/packages/year-progress-1.zip",
+      "sha256": "2bc5ad18626ff582940efff0019b583050b139a500f48015cea49b00c1165b25",
+      "bytes": 581,
+      "spec": {
+        "id": "year-progress",
+        "name": "Année en cours",
+        "description": "Pourcentage de l'année écoulé et jours restants.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "progression",
+          "calendrier"
+        ],
+        "design": {
+          "width": 320,
+          "height": 150
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#141E30",
+            "#243B55"
+          ],
+          "angle": 160
+        },
+        "radius": 26,
+        "padding": 20,
+        "tap": "calendar",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "valign": "center",
+          "spacing": 10,
+          "children": [
+            {
+              "type": "row",
+              "valign": "bottom",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "{year}",
+                  "size": 28,
+                  "weight": "bold"
+                },
+                {
+                  "type": "spacer",
+                  "fill": true,
+                  "size": 1
+                },
+                {
+                  "type": "text",
+                  "text": "{year%} %",
+                  "size": 28,
+                  "weight": "light",
+                  "color": "#7FDBFF"
+                }
+              ]
+            },
+            {
+              "type": "progress",
+              "source": "year",
+              "height": 8,
+              "color": "#7FDBFF",
+              "track": "#33FFFFFF"
+            },
+            {
+              "type": "text",
+              "text": "{daysLeftYear} jours restants",
+              "size": 13,
+              "color": "#B3FFFFFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "aurora-clock",
+      "name": "Aurora",
+      "description": "Grande horloge fine sur un dégradé violet-bleu-turquoise.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "horloge",
+        "dégradé"
+      ],
+      "package": "catalog/packages/aurora-clock-1.zip",
+      "sha256": "4340ef46e7471f47567a41f610c6fcf45bff0a14b224a5157a5dabe04a10e0c4",
+      "bytes": 498,
+      "spec": {
+        "id": "aurora-clock",
+        "name": "Aurora",
+        "description": "Grande horloge fine sur un dégradé violet-bleu-turquoise.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "horloge",
+          "dégradé"
+        ],
+        "design": {
+          "width": 320,
+          "height": 160
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#6A11CB",
+            "#2575FC",
+            "#00C9A7"
+          ],
+          "angle": 120
+        },
+        "radius": 28,
+        "padding": 20,
+        "tap": "clock",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "valign": "center",
+          "spacing": 2,
+          "children": [
+            {
+              "type": "clock",
+              "format": "HH:mm",
+              "size": 60,
+              "weight": "thin"
+            },
+            {
+              "type": "date",
+              "format": "EEEE d MMMM",
+              "size": 15,
+              "weight": "medium",
+              "color": "#E6FFFFFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "battery-glow",
+      "name": "Battery Glow",
+      "description": "Niveau de batterie avec une barre lumineuse.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "batterie"
+      ],
+      "package": "catalog/packages/battery-glow-1.zip",
+      "sha256": "be711e6d0cd91092a55996a49566471af9bf726bfe02339db52d68968b4bfae2",
+      "bytes": 500,
+      "spec": {
+        "id": "battery-glow",
+        "name": "Battery Glow",
+        "description": "Niveau de batterie avec une barre lumineuse.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "batterie"
+        ],
+        "design": {
+          "width": 220,
+          "height": 150
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#11998E",
+            "#38EF7D"
+          ],
+          "angle": 135
+        },
+        "radius": 26,
+        "padding": 18,
+        "tap": "none",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "valign": "center",
+          "spacing": 6,
+          "children": [
+            {
+              "type": "text",
+              "text": "Batterie",
+              "size": 13,
+              "weight": "medium",
+              "color": "#CCFFFFFF"
+            },
+            {
+              "type": "text",
+              "text": "{battery} %",
+              "size": 44,
+              "weight": "light"
+            },
+            {
+              "type": "progress",
+              "source": "battery",
+              "height": 8,
+              "color": "#FFFFFF",
+              "track": "#40FFFFFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "noel-countdown",
+      "name": "Compte à rebours Noël",
+      "description": "Nombre de jours avant le 25 décembre, chaque année.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "compte à rebours",
+        "fêtes"
+      ],
+      "package": "catalog/packages/noel-countdown-1.zip",
+      "sha256": "549590121cfb280baf3869982213f953ae67397d9ac1f2c849411b7d584096a7",
+      "bytes": 522,
+      "spec": {
+        "id": "noel-countdown",
+        "name": "Compte à rebours Noël",
+        "description": "Nombre de jours avant le 25 décembre, chaque année.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "compte à rebours",
+          "fêtes"
+        ],
+        "design": {
+          "width": 220,
+          "height": 180
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#C31432",
+            "#240B36"
+          ],
+          "angle": 160
+        },
+        "radius": 28,
+        "padding": 16,
+        "tap": "none",
+        "root": {
+          "type": "column",
+          "align": "center",
+          "valign": "center",
+          "spacing": 2,
+          "children": [
+            {
+              "type": "text",
+              "text": "🎄",
+              "size": 28
+            },
+            {
+              "type": "text",
+              "text": "{daysUntil:12-25}",
+              "size": 50,
+              "weight": "bold"
+            },
+            {
+              "type": "text",
+              "text": "jours avant Noël",
+              "size": 14,
+              "color": "#E6FFFFFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "day-focus",
+      "name": "Focus",
+      "description": "Progression de la journée, de la semaine et du mois.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "progression",
+        "productivité"
+      ],
+      "package": "catalog/packages/day-focus-1.zip",
+      "sha256": "c8aca8ac1dcac35983d271cf9a495b313512d8b33daddc26a69a37b06525e46e",
+      "bytes": 604,
+      "spec": {
+        "id": "day-focus",
+        "name": "Focus",
+        "description": "Progression de la journée, de la semaine et du mois.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "progression",
+          "productivité"
+        ],
+        "design": {
+          "width": 320,
+          "height": 170
+        },
+        "background": {
+          "type": "color",
+          "color": "#E61C1C24"
+        },
+        "radius": 26,
+        "padding": 18,
+        "tap": "calendar",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "valign": "center",
+          "spacing": 6,
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Journée",
+                  "size": 13,
+                  "weight": "medium",
+                  "color": "#B3FFFFFF"
+                },
+                {
+                  "type": "spacer",
+                  "fill": true,
+                  "size": 1
+                },
+                {
+                  "type": "text",
+                  "text": "{day%} %",
+                  "size": 13,
+                  "weight": "bold",
+                  "color": "#FFB86C"
+                }
+              ]
+            },
+            {
+              "type": "progress",
+              "source": "day",
+              "height": 6,
+              "color": "#FFB86C",
+              "track": "#26FFFFFF"
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Semaine",
+                  "size": 13,
+                  "weight": "medium",
+                  "color": "#B3FFFFFF"
+                },
+                {
+                  "type": "spacer",
+                  "fill": true,
+                  "size": 1
+                },
+                {
+                  "type": "text",
+                  "text": "{week%} %",
+                  "size": 13,
+                  "weight": "bold",
+                  "color": "#8BE9FD"
+                }
+              ]
+            },
+            {
+              "type": "progress",
+              "source": "week",
+              "height": 6,
+              "color": "#8BE9FD",
+              "track": "#26FFFFFF"
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Mois",
+                  "size": 13,
+                  "weight": "medium",
+                  "color": "#B3FFFFFF"
+                },
+                {
+                  "type": "spacer",
+                  "fill": true,
+                  "size": 1
+                },
+                {
+                  "type": "text",
+                  "text": "{month%} %",
+                  "size": 13,
+                  "weight": "bold",
+                  "color": "#BD93F9"
+                }
+              ]
+            },
+            {
+              "type": "progress",
+              "source": "month",
+              "height": 6,
+              "color": "#BD93F9",
+              "track": "#26FFFFFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "midnight-mono",
+      "name": "Midnight Mono",
+      "description": "Horloge monospace minimaliste sur fond noir translucide.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "horloge",
+        "minimal"
+      ],
+      "package": "catalog/packages/midnight-mono-1.zip",
+      "sha256": "5dde414200664d81a3fe323d0e8915c2f433bd31db2044f6e233a0d7aa78ba13",
+      "bytes": 459,
+      "spec": {
+        "id": "midnight-mono",
+        "name": "Midnight Mono",
+        "description": "Horloge monospace minimaliste sur fond noir translucide.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "horloge",
+          "minimal"
+        ],
+        "design": {
+          "width": 280,
+          "height": 140
+        },
+        "background": {
+          "type": "color",
+          "color": "#D90B0D12"
+        },
+        "radius": 26,
+        "padding": 16,
+        "tap": "clock",
+        "root": {
+          "type": "column",
+          "align": "center",
+          "valign": "center",
+          "spacing": 4,
+          "children": [
+            {
+              "type": "clock",
+              "format": "HH:mm",
+              "size": 52,
+              "font": "mono"
+            },
+            {
+              "type": "date",
+              "format": "EEE dd.MM",
+              "size": 13,
+              "font": "mono",
+              "color": "#99FFFFFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "neon-split",
+      "name": "Neon Split",
+      "description": "Horloge néon rose et infos du jour en cyan.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "horloge",
+        "néon"
+      ],
+      "package": "catalog/packages/neon-split-1.zip",
+      "sha256": "e926aef34757de742f4ceb5d2807205d5a3d371023036536c927a0096e6bc896",
+      "bytes": 579,
+      "spec": {
+        "id": "neon-split",
+        "name": "Neon Split",
+        "description": "Horloge néon rose et infos du jour en cyan.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "horloge",
+          "néon"
+        ],
+        "design": {
+          "width": 330,
+          "height": 150
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#0F0C29",
+            "#302B63",
+            "#24243E"
+          ],
+          "angle": 135
+        },
+        "radius": 28,
+        "padding": 20,
+        "tap": "clock",
+        "root": {
+          "type": "row",
+          "valign": "center",
+          "spacing": 14,
+          "children": [
+            {
+              "type": "clock",
+              "format": "HH:mm",
+              "size": 54,
+              "weight": "black",
+              "color": "#FF2E97"
+            },
+            {
+              "type": "column",
+              "fill": true,
+              "align": "end",
+              "valign": "center",
+              "spacing": 2,
+              "children": [
+                {
+                  "type": "date",
+                  "format": "EEEE",
+                  "size": 16,
+                  "weight": "bold",
+                  "color": "#00F0FF"
+                },
+                {
+                  "type": "date",
+                  "format": "d MMMM",
+                  "size": 14,
+                  "color": "#E6FFFFFF"
+                },
+                {
+                  "type": "text",
+                  "text": "{battery} % 🔋",
+                  "size": 12,
+                  "color": "#99FFFFFF"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sunset-greeting",
+      "name": "Sunset",
+      "description": "Salutation selon l'heure, horloge et date sur un dégradé coucher de soleil.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "horloge",
+        "dégradé"
+      ],
+      "package": "catalog/packages/sunset-greeting-1.zip",
+      "sha256": "246481c460db2300fe992da324d7a8165592f9b3494bf101f0dc9642fb28892a",
+      "bytes": 535,
+      "spec": {
+        "id": "sunset-greeting",
+        "name": "Sunset",
+        "description": "Salutation selon l'heure, horloge et date sur un dégradé coucher de soleil.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "horloge",
+          "dégradé"
+        ],
+        "design": {
+          "width": 320,
+          "height": 170
+        },
+        "background": {
+          "type": "gradient",
+          "colors": [
+            "#F857A6",
+            "#FF5858",
+            "#FFB347"
+          ],
+          "angle": 110
+        },
+        "radius": 28,
+        "padding": 20,
+        "tap": "clock",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "valign": "center",
+          "spacing": 0,
+          "children": [
+            {
+              "type": "text",
+              "text": "{greeting}",
+              "size": 20,
+              "weight": "medium",
+              "color": "#F2FFFFFF"
+            },
+            {
+              "type": "clock",
+              "format": "HH:mm",
+              "size": 54,
+              "weight": "light"
+            },
+            {
+              "type": "date",
+              "format": "EEEE d MMMM",
+              "size": 14,
+              "color": "#E6FFFFFF"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
