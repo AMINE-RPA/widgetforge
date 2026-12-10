@@ -2,103 +2,61 @@
   "schema": 1,
   "widgets": [
     {
-      "id": "glass-weather",
-      "name": "Glass Météo",
-      "description": "Verre dépoli flouté. Température à gauche, heure à droite, course du soleil avec lever et coucher, et prévisions heure par heure. L'heure suit l'horloge du téléphone ; la météo suit votre position ou une ville choisie. Touchez la température pour ouvrir l'app Météo du téléphone, l'heure pour ouvrir l'Horloge.",
+      "id": "heure",
+      "name": "Heure",
+      "description": "Heure minimaliste : AM/PM, heure exacte du téléphone et grille de points qui se remplit au fil de la demi-journée (un point = 30 minutes). Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'Horloge.",
       "author": "WidgetForge",
-      "version": 4,
+      "version": 1,
       "tags": [
-        "météo",
         "horloge",
-        "soleil",
-        "interactif"
+        "minimal"
       ],
-      "package": "catalog/packages/glass-weather-4.zip",
-      "sha256": "0b5cb0393238200a937d0884ebe67813f6e9318fbe925ddf8dc3ba91939c14ee",
-      "bytes": 838,
+      "package": "catalog/packages/heure-1.zip",
+      "sha256": "4dc2484a44c9c3d7c412e394f0dad4f649e57229c2f34dc93edc8c782479f327",
+      "bytes": 670,
       "spec": {
-        "id": "glass-weather",
-        "name": "Glass Météo",
-        "description": "Verre dépoli flouté. Température à gauche, heure à droite, course du soleil avec lever et coucher, et prévisions heure par heure. L'heure suit l'horloge du téléphone ; la météo suit votre position ou une ville choisie. Touchez la température pour ouvrir l'app Météo du téléphone, l'heure pour ouvrir l'Horloge.",
+        "id": "heure",
+        "name": "Heure",
+        "description": "Heure minimaliste : AM/PM, heure exacte du téléphone et grille de points qui se remplit au fil de la demi-journée (un point = 30 minutes). Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'Horloge.",
         "author": "WidgetForge",
-        "version": 4,
+        "version": 1,
         "tags": [
-          "météo",
           "horloge",
-          "soleil",
-          "interactif"
+          "minimal"
         ],
         "design": {
-          "width": 340,
-          "height": 250
+          "width": 190,
+          "height": 190
         },
         "background": {
-          "type": "glass",
-          "blur": 28,
-          "colors": [
-            "#38FFFFFF",
-            "#1AFFFFFF",
-            "#2E0E2E33"
-          ],
-          "angle": 180
+          "type": "color",
+          "color": "#D9DAD6|#1C1C1C"
         },
-        "radius": 28,
-        "padding": 18,
+        "radius": 30,
+        "padding": 20,
         "tap": "clock",
         "root": {
           "type": "column",
           "align": "start",
-          "valign": "center",
-          "spacing": 2,
+          "spacing": 0,
           "children": [
             {
               "type": "row",
-              "children": [
-                {
-                  "type": "text",
-                  "text": "{city}",
-                  "upper": true,
-                  "size": 11,
-                  "font": "mono",
-                  "color": "#F2FFFFFF"
-                },
-                {
-                  "type": "spacer",
-                  "fill": true,
-                  "size": 1
-                },
-                {
-                  "type": "text",
-                  "text": "Jour {daylightH}h{daylightM}",
-                  "upper": true,
-                  "size": 11,
-                  "font": "mono",
-                  "color": "#F2FFFFFF"
-                }
-              ]
-            },
-            {
-              "type": "row",
               "valign": "center",
+              "spacing": 6,
               "children": [
                 {
-                  "type": "row",
-                  "valign": "top",
-                  "spacing": 4,
-                  "tap": "weather",
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "{temp}°",
-                      "size": 48,
-                      "weight": "light"
-                    },
-                    {
-                      "type": "text",
-                      "text": "{weatherIcon}",
-                      "size": 24
-                    }
-                  ]
+                  "type": "icon",
+                  "name": "clock",
+                  "size": 16,
+                  "color": "#1C1C1C|#F2F2F2"
+                },
+                {
+                  "type": "clock",
+                  "format": "a",
+                  "size": 14,
+                  "weight": "bold",
+                  "color": "#1C1C1C|#F2F2F2"
                 },
                 {
                   "type": "spacer",
@@ -107,28 +65,113 @@
                 },
                 {
                   "type": "clock",
-                  "format": "HH:mm",
-                  "size": 54,
-                  "weight": "light"
+                  "format": "h:mm",
+                  "size": 14,
+                  "font": "mono",
+                  "color": "#1C1C1C|#F2F2F2"
                 }
               ]
             },
             {
-              "type": "sunarc",
-              "height": 64,
-              "labels": true,
-              "size": 10,
-              "color": "#FFC86B",
-              "track": "#A6FFFFFF"
+              "type": "spacer",
+              "fill": true,
+              "size": 1
             },
             {
-              "type": "hourly",
-              "count": 6,
-              "step": 1,
-              "size": 11,
-              "font": "mono",
-              "color": "#FFFFFF",
-              "track": "#BFFFFFFF"
+              "type": "dots",
+              "source": "halfday",
+              "cols": 6,
+              "rows": 4,
+              "height": 100,
+              "color": "#262626|#F2F2F2",
+              "track": "#B3B4B0|#3A3A3A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "meteo",
+      "name": "Météo",
+      "description": "Météo minimaliste : ciel du moment, icône, grande température, minimum et maximum du jour. Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'app Météo du téléphone.",
+      "author": "WidgetForge",
+      "version": 1,
+      "tags": [
+        "météo",
+        "minimal"
+      ],
+      "package": "catalog/packages/meteo-1.zip",
+      "sha256": "157b0ae39c2f1a35a6aeb9fe7a4ae8fba053a820cbd06cc6afc9b67315558b8f",
+      "bytes": 646,
+      "spec": {
+        "id": "meteo",
+        "name": "Météo",
+        "description": "Météo minimaliste : ciel du moment, icône, grande température, minimum et maximum du jour. Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'app Météo du téléphone.",
+        "author": "WidgetForge",
+        "version": 1,
+        "tags": [
+          "météo",
+          "minimal"
+        ],
+        "design": {
+          "width": 190,
+          "height": 190
+        },
+        "background": {
+          "type": "color",
+          "color": "#F4F4F1|#1C1C1C"
+        },
+        "radius": 30,
+        "padding": 20,
+        "tap": "weather",
+        "root": {
+          "type": "column",
+          "align": "start",
+          "spacing": 0,
+          "children": [
+            {
+              "type": "text",
+              "text": "{weather}",
+              "size": 20,
+              "weight": "light",
+              "color": "#1C1C1C|#F2F2F2",
+              "maxLines": 1
+            },
+            {
+              "type": "spacer",
+              "size": 10
+            },
+            {
+              "type": "icon",
+              "name": "weather",
+              "size": 26,
+              "color": "#1C1C1C|#F2F2F2"
+            },
+            {
+              "type": "spacer",
+              "fill": true,
+              "size": 1
+            },
+            {
+              "type": "column",
+              "align": "end",
+              "width": 150,
+              "children": [
+                {
+                  "type": "text",
+                  "text": "{temp}°",
+                  "size": 56,
+                  "weight": "thin",
+                  "color": "#1C1C1C|#F2F2F2"
+                },
+                {
+                  "type": "text",
+                  "text": "Min {tmin}°  Max {tmax}°",
+                  "size": 11,
+                  "font": "mono",
+                  "color": "#8C8C88|#9A9A9A"
+                }
+              ]
             }
           ]
         }
