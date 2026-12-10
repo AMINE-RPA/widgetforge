@@ -7,6 +7,7 @@ import app.widgetforge.data.Bindings
 import app.widgetforge.data.CatalogRepository
 import app.widgetforge.BuildConfig
 import app.widgetforge.data.AppUpdater
+import app.widgetforge.render.DayNight
 import app.widgetforge.data.DeviceLocation
 import app.widgetforge.data.WeatherLocation
 import app.widgetforge.data.WeatherStore
@@ -67,7 +68,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             city = WeatherStore.cityLocation(app),
             weatherSource = WeatherStore.source(app),
             weatherPlace = WeatherStore.location(app)?.name,
-            displayMode = app.widgetforge.render.DayNight.mode(app),
+            displayMode = DayNight.mode(app),
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -121,20 +122,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setDisplayMode(mode: String) {
         val app = getApplication<Application>()
-        app.widgetforge.render.DayNight.setMode(app, mode)
+        DayNight.setMode(app, mode)
         _state.update { it.copy(displayMode = mode) }
         viewModelScope.launch { WidgetUpdater.refreshAll(app) }
     }
 
     fun setWidgetMode(id: String, mode: String) {
         val app = getApplication<Application>()
-        app.widgetforge.render.DayNight.setWidgetMode(app, id, mode)
+        DayNight.setWidgetMode(app, id, mode)
         _state.update { it.copy(widgetModes = it.widgetModes + (id to mode)) }
         viewModelScope.launch { WidgetUpdater.refreshAll(app) }
     }
 
     fun widgetMode(id: String): String =
-        _state.value.widgetModes[id] ?: app.widgetforge.render.DayNight.widgetMode(getApplication(), id)
+        _state.value.widgetModes[id] ?: DayNight.widgetMode(getApplication(), id)
 
     fun updateAll() {
         _state.value.updatable.forEach { install(it) }
