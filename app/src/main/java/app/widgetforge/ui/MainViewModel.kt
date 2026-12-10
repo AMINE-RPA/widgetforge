@@ -47,6 +47,10 @@ data class UiState(
     val appUpdate: AppUpdater.Release? = null,
     val appUpdateProgress: Float? = null,
     val checkingApp: Boolean = false,
+    /** Mode d'affichage des widgets : day | night | auto. */
+    val displayMode: String = "auto",
+    /** Mode propre à chaque widget (global | day | night). */
+    val widgetModes: Map<String, String> = emptyMap(),
 ) {
     /** Widgets installés dont le catalogue propose une version plus récente. */
     val updatable: List<CatalogEntry>
@@ -63,6 +67,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             city = WeatherStore.cityLocation(app),
             weatherSource = WeatherStore.source(app),
             weatherPlace = WeatherStore.location(app)?.name,
+            displayMode = app.widgetforge.render.DayNight.mode(app),
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -113,6 +118,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    fun setDisplayMode(mode: String) {
+        val app = getApplication<Application>()
+        app.widgetforge.render.DayNight.setMode(app, mode)
+        _state.update { it.copy(displayMode = mode) }
+        viewModelScope.launch { WidgetUpdater.refreshAll(app) }
+    }
+
+    fun setWidgetMode(id: String, mode: String) {
+        val app = getApplication<Application>()
+        app.widgetforge.render.DayNight.setWidgetMode(app, id, mode)
+        _state.update { it.copy(widgetModes = it.widgetModes + (id to mode)) }
+        viewModelScope.launch { WidgetUpdater.refreshAll(app) }
+    }
+
+    fun widgetMode(id: String): String =
+        _state.value.widgetModes[id] ?: app.widgetforge.render.DayNight.widgetMode(getApplication(), id)
 
     fun updateAll() {
         _state.value.updatable.forEach { install(it) }

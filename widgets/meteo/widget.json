@@ -1,0 +1,26 @@
+{
+  "id": "meteo",
+  "name": "Météo",
+  "description": "Météo minimaliste : ciel du moment, icône, grande température, minimum et maximum du jour. Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'app Météo du téléphone.",
+  "author": "WidgetForge",
+  "version": 1,
+  "tags": ["météo", "minimal"],
+  "design": { "width": 190, "height": 190 },
+  "background": { "type": "color", "color": "#F4F4F1|#1C1C1C" },
+  "radius": 30,
+  "padding": 20,
+  "tap": "weather",
+  "root": {
+    "type": "column", "align": "start", "spacing": 0,
+    "children": [
+      { "type": "text", "text": "{weather}", "size": 20, "weight": "light", "color": "#1C1C1C|#F2F2F2", "maxLines": 1 },
+      { "type": "spacer", "size": 10 },
+      { "type": "icon", "name": "weather", "size": 26, "color": "#1C1C1C|#F2F2F2" },
+      { "type": "spacer", "fill": true, "size": 1 },
+      { "type": "column", "align": "end", "width": 150, "children": [
+        { "type": "text", "text": "{temp}°", "size": 56, "weight": "thin", "color": "#1C1C1C|#F2F2F2" },
+        { "type": "text", "text": "Min {tmin}°  Max {tmax}°", "size": 11, "font": "mono", "color": "#8C8C88|#9A9A9A" }
+      ]}
+    ]
+  }
+}

@@ -30,10 +30,14 @@ object Colors {
     const val WHITE = 0xFFFFFFFF.toInt()
     const val DEFAULT_BG = 0xE6101418.toInt()
 
+    /** Mode nuit du rendu en cours : une couleur « jour|nuit » prend sa seconde valeur. */
+    @Volatile var night: Boolean = false
+
     fun parse(s: String?, fallback: Int): Int {
         if (s.isNullOrBlank()) return fallback
+        val v = if ('|' in s) s.split('|').let { if (night) it[1] else it[0] } else s
         return try {
-            Color.parseColor(s.trim())
+            Color.parseColor(v.trim())
         } catch (_: IllegalArgumentException) {
             fallback
         }
@@ -135,6 +139,8 @@ object Dynamic {
             "year" -> (d.dayOfYear - 1 + f) / d.lengthOfYear()
             "battery" -> battery(context) / 100.0
             "counter" -> counter / (max ?: 10f).toDouble().coerceAtLeast(1.0)
+            "halfday" -> LocalTime.now().let { ((it.hour % 12) * 60 + it.minute) / 720.0 }
+            "hour" -> LocalTime.now().minute / 60.0
             "daylight" -> {
                 val (rise, set) = sunTimes(context)
                 val now = LocalTime.now().let { it.hour * 60 + it.minute }
@@ -209,6 +215,8 @@ object Dynamic {
             when (val key = m.groupValues[1]) {
                 "counter" -> counter.toString()
                 "temp" -> w?.temp?.let { Math.round(it).toString() } ?: "--"
+                "tmin" -> w?.tmin?.let { Math.round(it).toString() } ?: "--"
+                "tmax" -> w?.tmax?.let { Math.round(it).toString() } ?: "--"
                 "feels" -> w?.feels?.let { Math.round(it).toString() } ?: "--"
                 "humidity" -> w?.humidity?.toString() ?: "--"
                 "wind" -> w?.wind?.let { Math.round(it).toString() } ?: "--"

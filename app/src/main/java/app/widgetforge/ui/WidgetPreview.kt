@@ -49,6 +49,9 @@ import app.widgetforge.render.Colors
 import app.widgetforge.render.Dynamic
 import app.widgetforge.render.Images
 import app.widgetforge.render.SunArc
+import app.widgetforge.render.DayNight
+import app.widgetforge.render.Icons
+import app.widgetforge.render.Dots
 import app.widgetforge.render.Glass
 import androidx.compose.ui.platform.LocalDensity
 import app.widgetforge.spec.Background
@@ -65,17 +68,18 @@ fun PreviewFrame(spec: WidgetSpec?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF1E2A4A), Color(0xFF5B3F6E), Color(0xFFB87A8F))))
-            .padding(18.dp),
+            .clip(RoundedCornerShape(24.dp))
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant)
+            .padding(22.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (spec != null) WidgetPreview(spec, Modifier.fillMaxWidth()) else Text("Aperçu indisponible", color = Color.White)
+        if (spec != null) WidgetPreview(spec, Modifier.fillMaxWidth()) else Text("Aperçu indisponible")
     }
 }
 
 @Composable
 fun WidgetPreview(spec: WidgetSpec, modifier: Modifier = Modifier) {
+    Colors.night = DayNight.isNight(LocalContext.current, spec.id)
     val ratio = (spec.design.width / spec.design.height).coerceIn(0.4f, 4f)
     BoxWithConstraints(modifier.aspectRatio(ratio)) {
         val scale = maxWidth.value / spec.design.width
@@ -223,6 +227,30 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
 
         "text" -> PText(Dynamic.expand(ctx, n.text.orEmpty(), 0, n.upper), n, s, m, inherited)
 
+        "icon" -> {
+            val sizeDp = n.size * s
+            val density = LocalDensity.current.density
+            val night = Colors.night
+            val bmp = remember(n, sizeDp, night) { Icons.bitmap(ctx, n.name, (sizeDp * density).toInt(), Colors.parse(n.color, Colors.WHITE)) }
+            if (bmp != null) Image(bmp.asImageBitmap(), null, m.size(sizeDp.dp))
+        }
+        "dots" -> {
+            val h = (n.height ?: 60f) * s
+            BoxWithConstraints((if (n.width == null) m.fillMaxWidth() else m).height(h.dp)) {
+                val density = LocalDensity.current.density
+                val wPx = (maxWidth.value * density).toInt()
+                val hPx = (h * density).toInt()
+                val minute = rememberNow() / 60_000
+                val night = Colors.night
+                val bmp = remember(wPx, hPx, minute, night, n) {
+                    Dots.bitmap(
+                        wPx, hPx, n.cols, n.rows, Dynamic.progress(ctx, n.source, 0, n.max),
+                        Colors.parse(n.color, Colors.WHITE), Colors.parse(n.track, 0x33FFFFFF),
+                    )
+                }
+                if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+            }
+        }
         "sunarc" -> {
             val h = (n.height ?: 48f) * s
             BoxWithConstraints((if (n.width == null) m.fillMaxWidth() else m).height(h.dp)) {

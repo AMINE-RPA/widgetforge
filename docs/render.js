@@ -10,9 +10,22 @@
   };
 
   // ---------- Couleurs ----------
+  // ---------- Mode jour / nuit : une couleur « jour|nuit » prend sa seconde valeur la nuit ----------
+  function displayMode() { return localStorage.getItem("wf.mode") || "auto"; }
+  function isNight() {
+    const m = displayMode();
+    if (m === "day") return false;
+    if (m === "night") return true;
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+    const [r, s] = sunTimes();
+    return now < r || now >= s;
+  }
+  function setMode(m) { localStorage.setItem("wf.mode", m); }
+
   function color(s, fallback) {
     if (!s) return fallback;
     s = s.trim();
+    if (s.includes("|")) { const p = s.split("|"); s = (isNight() ? p[1] : p[0]).trim(); }
     if (/^#[0-9a-f]{8}$/i.test(s)) {
       const a = parseInt(s.slice(1, 3), 16) / 255;
       return `rgba(${parseInt(s.slice(3, 5), 16)},${parseInt(s.slice(5, 7), 16)},${parseInt(s.slice(7, 9), 16)},${a.toFixed(3)})`;
@@ -111,6 +124,8 @@
       case "year": v = (dayOfYear(d) - 1 + f) / yearLen(d); break;
       case "battery": v = state.battery / 100; break;
       case "counter": v = counter / Math.max(1, max || 10); break;
+      case "halfday": v = ((d.getHours() % 12) * 60 + d.getMinutes()) / 720; break;
+      case "hour": v = d.getMinutes() / 60; break;
       case "daylight": { const [r, s] = sunTimes(); v = (d.getHours() * 60 + d.getMinutes() - r) / Math.max(1, s - r); break; }
     }
     return Math.min(1, Math.max(0, v));
@@ -135,7 +150,7 @@
   const ICONS = (c, day) => c === 0 ? (day ? "☀️" : "🌙") : c <= 2 ? (day ? "⛅" : "☁️") : c === 3 ? "☁️" : c === 45 || c === 48 ? "🌫️"
     : c >= 51 && c <= 57 ? "🌦️" : c >= 61 && c <= 67 ? "🌧️" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "🌨️"
     : c >= 80 && c <= 82 ? "🌦️" : c >= 95 ? "⛈️" : "🌡️";
-  const LABELS = (c, day) => c === 0 ? (day ? "Ensoleillé" : "Dégagé") : c <= 2 ? "Éclaircies" : c === 3 ? "Couvert" : c === 45 || c === 48 ? "Brouillard"
+  const LABELS = (c, day) => c === 0 ? (day ? "Ensoleillé" : "Dégagé") : c <= 2 ? "Éclaircies" : c === 3 ? "Nuageux" : c === 45 || c === 48 ? "Brouillard"
     : c >= 51 && c <= 57 ? "Bruine" : c >= 61 && c <= 67 ? "Pluie" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "Neige"
     : c >= 80 && c <= 82 ? "Averses" : c >= 95 ? "Orage" : "—";
 
@@ -148,6 +163,8 @@
       switch (key) {
         case "counter": return String(counter);
         case "temp": return w ? String(Math.round(w.temp)) : "--";
+        case "tmin": return w && w.tmin != null ? String(Math.round(w.tmin)) : "--";
+        case "tmax": return w && w.tmax != null ? String(Math.round(w.tmax)) : "--";
         case "feels": return w ? String(Math.round(w.feels)) : "--";
         case "humidity": return w ? String(w.humidity) : "--";
         case "wind": return w ? String(Math.round(w.wind)) : "--";
@@ -326,6 +343,27 @@
         el.appendChild(bar);
         break;
       }
+      case "icon": {
+        const px = (n.size ?? 24) * s;
+        el = document.createElement("span");
+        el.className = "wf-icon";
+        el.style.cssText = `display:inline-block;width:${px}px;height:${px}px;flex:none;color:${color(n.color, "#fff")}`;
+        el.innerHTML = iconSvg(n.name);
+        break;
+      }
+      case "dots": {
+        const cols = Math.max(1, Math.min(24, n.cols ?? 6)), rows = Math.max(1, Math.min(12, n.rows ?? 4));
+        const lit = Math.round(progress(n.source, counter, n.max) * cols * rows);
+        el = document.createElement("div");
+        el.style.cssText = `display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);height:${(n.height ?? 60) * s}px;place-items:center;` + (n.width == null ? "width:100%;align-self:stretch;" : `width:${n.width * s}px;`);
+        const on = color(n.color, "#fff"), off = color(n.track, "rgba(255,255,255,.2)");
+        for (let i = 0; i < cols * rows; i++) {
+          const dot = document.createElement("i");
+          dot.style.cssText = `display:block;width:60%;aspect-ratio:1;max-height:60%;border-radius:50%;background:${i < lit ? on : off}`;
+          el.appendChild(dot);
+        }
+        break;
+      }
       case "sunarc":
         el = document.createElement("canvas");
         el.className = "wf-sunarc";
@@ -381,11 +419,53 @@
   }
 
   // ---------- Météo (Open-Meteo, sans clé) ----------
+  // ---------- Icônes monochromes (identiques à l'app) ----------
+  function weatherIconName() {
+    const w = state.weather;
+    if (!w) return "cloud";
+    const c = w.code;
+    if (c === 0) return w.isDay ? "sun" : "moon";
+    if (c <= 2) return w.isDay ? "partly" : "moon";
+    if (c === 3) return "cloud";
+    if (c === 45 || c === 48) return "fog";
+    if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "rain";
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "snow";
+    if (c >= 95) return "storm";
+    return "cloud";
+  }
+  function cloudSvg(dy) {
+    return `<g transform="translate(0 ${dy})"><rect x="9" y="50" width="82" height="28" rx="14"/><circle cx="32" cy="55" r="18"/><circle cx="55" cy="45" r="24"/><circle cx="75" cy="60" r="16"/></g>`;
+  }
+  function sunSvg(cx, cy, r) {
+    let rays = "";
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * i) / 4, c = Math.cos(a), s = Math.sin(a);
+      rays += `<line x1="${cx + c * r * 1.45}" y1="${cy + s * r * 1.45}" x2="${cx + c * r * 1.9}" y2="${cy + s * r * 1.9}" stroke-width="${r * 0.32}"/>`;
+    }
+    return `<circle cx="${cx}" cy="${cy}" r="${r}"/><g stroke="currentColor" stroke-linecap="round">${rays}</g>`;
+  }
+  function iconSvg(name) {
+    const n = !name || name === "weather" ? weatherIconName() : name;
+    let body;
+    switch (n) {
+      case "sun": body = sunSvg(50, 50, 20); break;
+      case "moon": body = `<mask id="mm"><rect width="100" height="100" fill="#fff"/><circle cx="66" cy="38" r="28" fill="#000"/></mask><circle cx="50" cy="50" r="32" mask="url(#mm)"/>`; break;
+      case "partly": body = sunSvg(36, 36, 14) + `<g stroke="var(--wf-bg,transparent)" stroke-width="5">${cloudSvg(14)}</g>` + cloudSvg(14); break;
+      case "rain": body = cloudSvg(-10) + `<g stroke="currentColor" stroke-width="7" stroke-linecap="round"><line x1="32" y1="74" x2="26" y2="90"/><line x1="50" y1="74" x2="44" y2="90"/><line x1="68" y1="74" x2="62" y2="90"/></g>`; break;
+      case "snow": body = cloudSvg(-10) + `<circle cx="30" cy="80" r="5"/><circle cx="50" cy="88" r="5"/><circle cx="70" cy="80" r="5"/>`; break;
+      case "storm": body = cloudSvg(-10) + `<path d="M54 66 L40 83 L50 83 L44 97 L62 77 L52 77Z"/>`; break;
+      case "fog": body = `<g stroke="currentColor" stroke-width="8" stroke-linecap="round"><line x1="15" y1="36" x2="85" y2="36"/><line x1="25" y1="52" x2="75" y2="52"/><line x1="15" y1="68" x2="85" y2="68"/></g>`; break;
+      case "clock": body = `<g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"><circle cx="50" cy="50" r="38"/><line x1="50" y1="50" x2="50" y2="27"/><line x1="50" y1="50" x2="66" y2="60"/></g>`; break;
+      default: body = cloudSvg(0);
+    }
+    return `<svg viewBox="0 0 100 100" width="100%" height="100%" fill="currentColor">${body}</svg>`;
+  }
+
   async function fetchWeather() {
     const { lat, lon } = state.location;
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
       "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m" +
-      "&daily=sunrise,sunset&hourly=temperature_2m,weather_code&forecast_hours=26&timezone=auto&forecast_days=2";
+      "&daily=sunrise,sunset,temperature_2m_min,temperature_2m_max&hourly=temperature_2m,weather_code&forecast_hours=26&timezone=auto&forecast_days=2";
     const r = await fetch(url);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
@@ -394,6 +474,7 @@
       temp: j.current.temperature_2m, feels: j.current.apparent_temperature, code: j.current.weather_code,
       isDay: j.current.is_day === 1, humidity: j.current.relative_humidity_2m, wind: j.current.wind_speed_10m,
       sunrise: mins(j.daily.sunrise[0]), sunset: mins(j.daily.sunset[0]),
+      tmin: j.daily.temperature_2m_min?.[0], tmax: j.daily.temperature_2m_max?.[0],
       hourly: (j.hourly?.time || []).map((t, i) => ({ time: t, temp: j.hourly.temperature_2m[i], code: j.hourly.weather_code[i] })),
     };
   }
@@ -441,5 +522,5 @@
     return walk(spec.root) || /^(counter:|refresh)/.test(spec.tap || "");
   }
 
-  window.WidgetForge = { state, render, tick, drawArcs, fetchWeather, searchCity, setLocation, initBattery, isInteractive, color, blurSettings, setBlur };
+  window.WidgetForge = { state, render, tick, drawArcs, fetchWeather, searchCity, setLocation, initBattery, isInteractive, color, blurSettings, setBlur, displayMode, setMode, isNight };
 })();

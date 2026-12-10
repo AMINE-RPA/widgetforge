@@ -57,6 +57,11 @@ data class Node(
     val step: Int = 1,
     /** sunarc : affiche les heures de lever et de coucher sous la courbe. */
     val labels: Boolean = false,
+    /** icon : weather (selon la météo), clock, sun, moon, cloud, rain, snow, storm, fog. */
+    val name: String? = null,
+    /** dots : grille de points allumés selon la progression de source (halfday, day, hour…). */
+    val cols: Int = 6,
+    val rows: Int = 4,
 )
 
 @Serializable
@@ -83,13 +88,13 @@ data class WidgetSpec(
     val usesWeather: Boolean get() = root.isWeather()
 }
 
-private val WEATHER_TOKENS = listOf("{temp", "{city", "{weather", "{sunrise", "{sunset", "{daylight", "{feels", "{humidity", "{wind")
+private val WEATHER_TOKENS = listOf("{temp", "{city", "{weather", "{sunrise", "{sunset", "{daylight", "{feels", "{humidity", "{wind", "{tmin", "{tmax")
 
 private fun Node.isDynamic(): Boolean =
-    type == "progress" || type == "sunarc" || type == "hourly" || (text?.contains('{') == true) || children.any { it.isDynamic() }
+    type == "progress" || type == "dots" || type == "icon" || type == "sunarc" || type == "hourly" || (text?.contains('{') == true) || children.any { it.isDynamic() }
 
 private fun Node.isWeather(): Boolean =
-    type == "sunarc" || type == "hourly" || WEATHER_TOKENS.any { text?.contains(it) == true } || children.any { it.isWeather() }
+    type == "sunarc" || type == "hourly" || (type == "icon" && name == "weather") || WEATHER_TOKENS.any { text?.contains(it) == true } || children.any { it.isWeather() }
 
 @Serializable
 data class CatalogEntry(

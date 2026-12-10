@@ -24,6 +24,9 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
 import app.widgetforge.render.SunArc
+import app.widgetforge.render.DayNight
+import app.widgetforge.render.Icons
+import app.widgetforge.render.Dots
 import app.widgetforge.render.Glass
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
@@ -150,6 +153,7 @@ private fun Unbound(appWidgetId: Int, missing: Boolean) {
 @Composable
 private fun SpecContent(spec: WidgetSpec, appWidgetId: Int, counter: Int) {
     val context = LocalContext.current
+    Colors.night = DayNight.isNight(context, spec.id)
     val size = LocalSize.current
     val wDp = max(size.width.value, 40f)
     val hDp = max(size.height.value, 40f)
@@ -314,6 +318,33 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
             }
         }
 
+        "icon" -> {
+            val sizeDp = n.size * s
+            val density = r.context.resources.displayMetrics.density
+            val bmp = Icons.bitmap(r.context, n.name, (sizeDp * density).toInt(), Colors.parse(n.color, Colors.WHITE))
+            if (bmp != null) {
+                Image(provider = ImageProvider(bmp), contentDescription = null, modifier = m.size(sizeDp.dp), contentScale = ContentScale.Fit)
+            }
+        }
+        "dots" -> {
+            val hDp = (n.height ?: 60f) * s
+            val wDp = ((n.width ?: (r.innerWidthDp / s)) * s).coerceAtLeast(16f)
+            val density = r.context.resources.displayMetrics.density
+            val k = min(density, 900f / wDp)
+            val bmp = Dots.bitmap(
+                (wDp * k).toInt(), (hDp * k).toInt(), n.cols, n.rows,
+                Dynamic.progress(r.context, n.source, r.counter, n.max),
+                Colors.parse(n.color, Colors.WHITE), Colors.parse(n.track, 0x33FFFFFF),
+            )
+            if (bmp != null) {
+                Image(
+                    provider = ImageProvider(bmp),
+                    contentDescription = null,
+                    modifier = (if (n.width == null) m.fillMaxWidth() else m).height(hDp.dp),
+                    contentScale = ContentScale.FillBounds,
+                )
+            }
+        }
         "sunarc" -> {
             val hDp = (n.height ?: 48f) * s
             val wDp = ((n.width ?: (r.innerWidthDp / s)) * s).coerceAtLeast(16f)

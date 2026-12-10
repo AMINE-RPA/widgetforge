@@ -32,6 +32,9 @@ data class WeatherSnapshot(
     val fetchedAt: Long,
     /** Prévisions heure par heure (heure locale du lieu, format ISO « 2026-12-09T22:00 »). */
     val hourly: List<HourPoint> = emptyList(),
+    /** Minimum et maximum du jour. */
+    val tmin: Double? = null,
+    val tmax: Double? = null,
 )
 
 @Serializable
@@ -92,7 +95,7 @@ object WeatherStore {
         runCatching {
             val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}" +
                 "&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m" +
-                "&daily=sunrise,sunset&hourly=temperature_2m,weather_code&forecast_hours=26&timezone=auto&forecast_days=2"
+                "&daily=sunrise,sunset,temperature_2m_min,temperature_2m_max&hourly=temperature_2m,weather_code&forecast_hours=26&timezone=auto&forecast_days=2"
             val root = SpecJson.json.parseToJsonElement(get(url)).jsonObject
             val cur = root["current"]!!.jsonObject
             val daily = root["daily"]!!.jsonObject
@@ -111,6 +114,8 @@ object WeatherStore {
                 sunrise = minutes("sunrise"),
                 sunset = minutes("sunset"),
                 fetchedAt = System.currentTimeMillis(),
+                tmin = runCatching { daily["temperature_2m_min"]!!.jsonArray[0].jsonPrimitive.content.toDouble() }.getOrNull(),
+                tmax = runCatching { daily["temperature_2m_max"]!!.jsonArray[0].jsonPrimitive.content.toDouble() }.getOrNull(),
                 hourly = root["hourly"]?.jsonObject?.let { h ->
                     val times = h["time"]!!.jsonArray
                     val temps = h["temperature_2m"]!!.jsonArray
@@ -173,7 +178,7 @@ object WeatherStore {
     fun label(code: Int, isDay: Boolean): String = when (code) {
         0 -> if (isDay) "Ensoleillé" else "Dégagé"
         1, 2 -> "Éclaircies"
-        3 -> "Couvert"
+        3 -> "Nuageux"
         45, 48 -> "Brouillard"
         in 51..57 -> "Bruine"
         in 61..67 -> "Pluie"
