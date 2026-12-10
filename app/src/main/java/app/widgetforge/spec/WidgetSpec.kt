@@ -11,6 +11,8 @@ data class Background(
     val color: String? = null,
     val colors: List<String> = emptyList(),
     val angle: Float = 135f,
+    /** Texte en filigrane dessiné dans le fond (ex. jour de la semaine à la verticale : type vtext). */
+    val watermark: Node? = null,
 )
 
 /** Taille de conception (dp). Le rendu est mis à l'échelle selon la taille réelle du widget. */

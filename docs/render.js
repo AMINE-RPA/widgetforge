@@ -266,7 +266,15 @@
       root.__spec = spec;
       applyGlass(root, spec);
     }
+    const wmk = spec.background && spec.background.watermark;
+    if (wmk) {
+      const w = node(Object.assign({}, wmk, { type: "vtext" }), spec, 1, counter, null, hooks);
+      const p = spec.padding ?? 16;
+      w.style.position = "absolute"; w.style.left = (p * 0.6) + "px"; w.style.top = p + "px";
+      root.appendChild(w);
+    }
     const inner = node(spec.root, spec, 1, counter, null, hooks);
+    inner.style.position = "relative";
     inner.style.width = "100%"; inner.style.height = "100%";
     root.appendChild(inner);
     attachTap(root, spec.tap, spec, hooks);

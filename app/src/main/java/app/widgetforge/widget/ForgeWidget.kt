@@ -102,7 +102,10 @@ private class Ctx(
     val appWidgetId: Int,
     val counter: Int,
     val innerWidthDp: Float,
-)
+) {
+    /** Échelle des textes en sp, corrigée de la taille de police du téléphone. */
+    val ts: Float = scale / context.resources.configuration.fontScale.coerceAtLeast(0.5f)
+}
 
 private fun configIntent(context: Context, appWidgetId: Int): Intent =
     Intent(context, ConfigActivity::class.java)
@@ -168,6 +171,23 @@ private fun SpecContent(spec: WidgetSpec, appWidgetId: Int, counter: Int) {
         Glass.bitmap(context, spec.background, (wDp * f).toInt(), (hDp * f).toInt(), spec.radius * f, appWidgetId, f)
     } else {
         BackgroundPainter.bitmap(spec.background, (wDp * f).toInt(), (hDp * f).toInt(), spec.radius * f)
+    }
+
+    // Filigrane (ex. jour vertical) dessiné dans le fond, derrière le contenu.
+    spec.background.watermark?.let { w ->
+        if (bg != null) {
+            val wm = VText.bitmap(
+                Dynamic.expand(context, w.text.orEmpty(), counter, w.upper),
+                w.size * scale * f,
+                Colors.parse(w.color, 0x33FFFFFF),
+                Fonts.family(w.font, w.weight),
+                w.weight == "bold" || w.weight == "black",
+            )
+            if (wm != null) {
+                val off = spec.padding * scale * f
+                android.graphics.Canvas(bg).drawBitmap(wm, off * 0.6f, off, null)
+            }
+        }
     }
 
     var modifier = GlanceModifier.fillMaxSize()
@@ -277,7 +297,7 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
             maxLines = n.maxLines ?: Int.MAX_VALUE,
             style = TextStyle(
                 color = ColorProvider(Color(Colors.parse(n.color, Colors.WHITE))),
-                fontSize = (n.size * s).sp,
+                fontSize = (n.size * r.ts).sp,
                 fontWeight = if (n.weight == "bold") FontWeight.Bold else FontWeight.Normal,
                 fontFamily = FontFamily(Fonts.family(n.font, n.weight)),
                 textAlign = textAlign(n.align ?: inheritedAlign),
@@ -287,7 +307,7 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
         "clock", "date" -> {
             val fmt = n.format ?: if (n.type == "clock") "HH:mm" else "EEEE d MMMM"
             val rv = RemoteViews(r.context.packageName, clockLayout(n.font, n.weight, n.upper))
-            rv.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, n.size * s)
+            rv.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_DIP, n.size * s)
             rv.setTextColor(R.id.clock, Colors.parse(n.color, Colors.WHITE))
             rv.setCharSequence(R.id.clock, "setFormat24Hour", fmt)
             rv.setCharSequence(R.id.clock, "setFormat12Hour", fmt)
@@ -396,9 +416,9 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
             Row(modifier = (if (n.width == null) m.fillMaxWidth() else m), verticalAlignment = Alignment.Vertical.CenterVertically) {
                 slots.forEach { slot ->
                     Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.Horizontal.CenterHorizontally) {
-                        Text(slot.label, style = TextStyle(color = muted, fontSize = (n.size * 0.85f * s).sp, fontFamily = family, textAlign = TextAlign.Center), maxLines = 1)
-                        Text(slot.icon, style = TextStyle(fontSize = (n.size * 1.15f * s).sp, textAlign = TextAlign.Center), maxLines = 1)
-                        Text(slot.temp, style = TextStyle(color = main, fontSize = (n.size * s).sp, fontWeight = FontWeight.Bold, fontFamily = family, textAlign = TextAlign.Center), maxLines = 1)
+                        Text(slot.label, style = TextStyle(color = muted, fontSize = (n.size * 0.85f * r.ts).sp, fontFamily = family, textAlign = TextAlign.Center), maxLines = 1)
+                        Text(slot.icon, style = TextStyle(fontSize = (n.size * 1.15f * r.ts).sp, textAlign = TextAlign.Center), maxLines = 1)
+                        Text(slot.temp, style = TextStyle(color = main, fontSize = (n.size * r.ts).sp, fontWeight = FontWeight.Bold, fontFamily = family, textAlign = TextAlign.Center), maxLines = 1)
                     }
                 }
             }

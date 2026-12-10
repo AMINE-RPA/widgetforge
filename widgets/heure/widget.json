@@ -3,25 +3,28 @@
   "name": "Heure",
   "description": "Heure minimaliste : grande heure du téléphone, jour de la semaine écrit à la verticale en filigrane et date en dessous. Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'Horloge.",
   "author": "WidgetForge",
-  "version": 2,
+  "version": 3,
   "tags": ["horloge", "minimal"],
   "design": { "width": 190, "height": 190 },
-  "background": { "type": "color", "color": "#F7F7F5|#1C1C1C" },
+  "background": {
+    "type": "color", "color": "#F7F7F5|#1C1C1C",
+    "watermark": { "type": "vtext", "text": "{weekday}", "size": 64, "weight": "medium", "color": "#DCDCD8|#323230" }
+  },
   "radius": 30,
   "padding": 18,
   "tap": "clock",
   "root": {
-    "type": "box", "align": "start", "valign": "top",
+    "type": "column", "align": "end", "spacing": 0,
     "children": [
-      { "type": "vtext", "text": "{weekday}", "size": 64, "weight": "medium", "color": "#DCDCD8|#323230" },
+      { "type": "spacer", "size": 8 },
       { "type": "row", "children": [
         { "type": "spacer", "fill": true, "size": 1 },
-        { "type": "column", "align": "end", "height": 154, "children": [
-          { "type": "spacer", "size": 8 },
-          { "type": "clock", "format": "HH:mm", "size": 54, "weight": "bold", "color": "#141414|#F2F2F2" },
-          { "type": "spacer", "fill": true, "size": 1 },
-          { "type": "date", "format": "d MMMM", "size": 17, "font": "mono", "upper": true, "color": "#6E6E6A|#9A9A96" }
-        ]}
+        { "type": "clock", "format": "HH:mm", "size": 54, "weight": "bold", "color": "#141414|#F2F2F2" }
+      ]},
+      { "type": "spacer", "fill": true, "size": 1 },
+      { "type": "row", "children": [
+        { "type": "spacer", "fill": true, "size": 1 },
+        { "type": "date", "format": "d MMMM", "size": 17, "font": "mono", "upper": true, "color": "#6E6E6A|#9A9A96" }
       ]}
     ]
   }

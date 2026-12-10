@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -101,6 +102,24 @@ fun WidgetPreview(spec: WidgetSpec, modifier: Modifier = Modifier) {
                 .padding((spec.padding * scale).dp),
             contentAlignment = Alignment.Center,
         ) {
+            spec.background.watermark?.let { w ->
+                val ctx = LocalContext.current
+                val d = LocalDensity.current.density
+                val text = Dynamic.expand(ctx, w.text.orEmpty(), 0, w.upper)
+                val night = Colors.night
+                val wm = remember(text, scale, night, w) {
+                    VText.bitmap(text, w.size * scale * d, Colors.parse(w.color, 0x33FFFFFF), app.widgetforge.render.Fonts.family(w.font, w.weight), w.weight == "bold" || w.weight == "black")
+                }
+                if (wm != null) {
+                    Image(
+                        wm.asImageBitmap(), null,
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = (-spec.padding * scale * 0.4f).dp)
+                            .size((wm.width / d).dp, (wm.height / d).dp),
+                    )
+                }
+            }
             PNode(spec.root, spec, scale, Modifier.fillMaxSize(), null)
         }
     }
@@ -178,7 +197,7 @@ private fun PText(text: String, n: Node, s: Float, m: Modifier, inherited: Strin
         text = text,
         modifier = m,
         color = Color(Colors.parse(n.color, Colors.WHITE)),
-        fontSize = (n.size * s).sp,
+        fontSize = (n.size * s / LocalDensity.current.fontScale).sp,
         fontWeight = weightOf(n.weight),
         fontFamily = familyOf(n.font),
         textAlign = textAlignOf(n.align ?: inherited),
@@ -328,9 +347,9 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
             Row((if (n.width == null) m.fillMaxWidth() else m), verticalAlignment = Alignment.CenterVertically) {
                 slots.forEach { slot ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(slot.label, color = muted, fontSize = (n.size * 0.85f * s).sp, fontFamily = familyOf(n.font), maxLines = 1)
-                        Text(slot.icon, fontSize = (n.size * 1.15f * s).sp, maxLines = 1)
-                        Text(slot.temp, color = main, fontSize = (n.size * s).sp, fontWeight = FontWeight.Bold, fontFamily = familyOf(n.font), maxLines = 1)
+                        Text(slot.label, color = muted, fontSize = (n.size * 0.85f * s / LocalDensity.current.fontScale).sp, fontFamily = familyOf(n.font), maxLines = 1)
+                        Text(slot.icon, fontSize = (n.size * 1.15f * s / LocalDensity.current.fontScale).sp, maxLines = 1)
+                        Text(slot.temp, color = main, fontSize = (n.size * s / LocalDensity.current.fontScale).sp, fontWeight = FontWeight.Bold, fontFamily = familyOf(n.font), maxLines = 1)
                     }
                 }
             }
