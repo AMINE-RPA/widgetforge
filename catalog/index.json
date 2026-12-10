@@ -97,20 +97,20 @@
       "name": "Météo",
       "description": "Météo minimaliste : ciel du moment, icône, grande température, minimum et maximum du jour. Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'app Météo du téléphone.",
       "author": "WidgetForge",
-      "version": 1,
+      "version": 2,
       "tags": [
         "météo",
         "minimal"
       ],
-      "package": "catalog/packages/meteo-1.zip",
-      "sha256": "157b0ae39c2f1a35a6aeb9fe7a4ae8fba053a820cbd06cc6afc9b67315558b8f",
+      "package": "catalog/packages/meteo-2.zip",
+      "sha256": "dac1bd2d5f1596568d365c20dd1cc50ea7405cef8d479ee7eb803b19a1521be0",
       "bytes": 646,
       "spec": {
         "id": "meteo",
         "name": "Météo",
         "description": "Météo minimaliste : ciel du moment, icône, grande température, minimum et maximum du jour. Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'app Météo du téléphone.",
         "author": "WidgetForge",
-        "version": 1,
+        "version": 2,
         "tags": [
           "météo",
           "minimal"
@@ -157,7 +157,7 @@
             {
               "type": "column",
               "align": "end",
-              "width": 150,
+              "width": 160,
               "children": [
                 {
                   "type": "text",
@@ -169,7 +169,7 @@
                 {
                   "type": "text",
                   "text": "Min {tmin}°  Max {tmax}°",
-                  "size": 11,
+                  "size": 15,
                   "font": "mono",
                   "color": "#8C8C88|#9A9A9A"
                 }
