@@ -1,26 +1,28 @@
 {
   "id": "heure",
   "name": "Heure",
-  "description": "Heure minimaliste : AM/PM, heure exacte du téléphone et grille de points qui se remplit au fil de la demi-journée (un point = 30 minutes). Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'Horloge.",
+  "description": "Heure minimaliste : grande heure du téléphone, jour de la semaine écrit à la verticale en filigrane et date en dessous. Mode jour (clair) et nuit (sombre). Touchez-le pour ouvrir l'Horloge.",
   "author": "WidgetForge",
-  "version": 1,
+  "version": 2,
   "tags": ["horloge", "minimal"],
   "design": { "width": 190, "height": 190 },
-  "background": { "type": "color", "color": "#D9DAD6|#1C1C1C" },
+  "background": { "type": "color", "color": "#F7F7F5|#1C1C1C" },
   "radius": 30,
-  "padding": 20,
+  "padding": 18,
   "tap": "clock",
   "root": {
-    "type": "column", "align": "start", "spacing": 0,
+    "type": "box", "align": "start", "valign": "top",
     "children": [
-      { "type": "row", "valign": "center", "spacing": 6, "children": [
-        { "type": "icon", "name": "clock", "size": 16, "color": "#1C1C1C|#F2F2F2" },
-        { "type": "clock", "format": "a", "size": 14, "weight": "bold", "color": "#1C1C1C|#F2F2F2" },
+      { "type": "vtext", "text": "{weekday}", "size": 64, "weight": "medium", "color": "#DCDCD8|#323230" },
+      { "type": "row", "children": [
         { "type": "spacer", "fill": true, "size": 1 },
-        { "type": "clock", "format": "h:mm", "size": 14, "font": "mono", "color": "#1C1C1C|#F2F2F2" }
-      ]},
-      { "type": "spacer", "fill": true, "size": 1 },
-      { "type": "dots", "source": "halfday", "cols": 6, "rows": 4, "height": 100, "color": "#262626|#F2F2F2", "track": "#B3B4B0|#3A3A3A" }
+        { "type": "column", "align": "end", "height": 154, "children": [
+          { "type": "spacer", "size": 8 },
+          { "type": "clock", "format": "HH:mm", "size": 54, "weight": "bold", "color": "#141414|#F2F2F2" },
+          { "type": "spacer", "fill": true, "size": 1 },
+          { "type": "date", "format": "d MMMM", "size": 17, "font": "mono", "upper": true, "color": "#6E6E6A|#9A9A96" }
+        ]}
+      ]}
     ]
   }
 }

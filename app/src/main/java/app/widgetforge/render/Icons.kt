@@ -176,3 +176,27 @@ object Dots {
         return bmp
     }
 }
+
+/** Texte écrit à la verticale (lu de bas en haut), rendu en image. */
+object VText {
+    fun bitmap(text: String, sizePx: Float, color: Int, family: String, bold: Boolean): Bitmap? {
+        if (text.isBlank() || sizePx <= 0f) return null
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            textSize = sizePx
+            typeface = android.graphics.Typeface.create(family, if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            letterSpacing = 0.04f
+        }
+        val fm = p.fontMetrics
+        val len = p.measureText(text)
+        val thick = fm.descent - fm.ascent
+        val w = max(1, kotlin.math.ceil(thick).toInt())
+        val h = max(1, kotlin.math.ceil(len).toInt())
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(bmp)
+        cv.translate(0f, h.toFloat())
+        cv.rotate(-90f)
+        cv.drawText(text, 0f, -fm.ascent, p)
+        return bmp
+    }
+}

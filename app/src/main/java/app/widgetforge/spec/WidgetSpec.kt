@@ -91,7 +91,7 @@ data class WidgetSpec(
 private val WEATHER_TOKENS = listOf("{temp", "{city", "{weather", "{sunrise", "{sunset", "{daylight", "{feels", "{humidity", "{wind", "{tmin", "{tmax")
 
 private fun Node.isDynamic(): Boolean =
-    type == "progress" || type == "dots" || type == "icon" || type == "sunarc" || type == "hourly" || (text?.contains('{') == true) || children.any { it.isDynamic() }
+    type == "progress" || type == "vtext" || type == "dots" || type == "icon" || type == "sunarc" || type == "hourly" || (text?.contains('{') == true) || children.any { it.isDynamic() }
 
 private fun Node.isWeather(): Boolean =
     type == "sunarc" || type == "hourly" || (type == "icon" && name == "weather") || WEATHER_TOKENS.any { text?.contains(it) == true } || children.any { it.isWeather() }

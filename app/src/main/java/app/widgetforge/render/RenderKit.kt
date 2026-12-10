@@ -242,6 +242,9 @@ object Dynamic {
                 "week" -> LocalDate.now().get(WeekFields.ISO.weekOfWeekBasedYear()).toString()
                 "year" -> LocalDate.now().year.toString()
                 "greeting" -> greeting()
+                "weekday" -> LocalDate.now().dayOfWeek
+                    .getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+                    .replace(".", "").take(3).uppercase()
                 else -> m.value
             }
         }

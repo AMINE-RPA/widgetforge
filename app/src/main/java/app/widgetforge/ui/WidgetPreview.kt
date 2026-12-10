@@ -52,6 +52,7 @@ import app.widgetforge.render.SunArc
 import app.widgetforge.render.DayNight
 import app.widgetforge.render.Icons
 import app.widgetforge.render.Dots
+import app.widgetforge.render.VText
 import app.widgetforge.render.Glass
 import androidx.compose.ui.platform.LocalDensity
 import app.widgetforge.spec.Background
@@ -227,6 +228,15 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
 
         "text" -> PText(Dynamic.expand(ctx, n.text.orEmpty(), 0, n.upper), n, s, m, inherited)
 
+        "vtext" -> {
+            val density = LocalDensity.current.density
+            val text = Dynamic.expand(ctx, n.text.orEmpty(), 0, n.upper)
+            val night = Colors.night
+            val bmp = remember(text, s, night, n) {
+                VText.bitmap(text, n.size * s * density, Colors.parse(n.color, Colors.WHITE), app.widgetforge.render.Fonts.family(n.font, n.weight), n.weight == "bold" || n.weight == "black")
+            }
+            if (bmp != null) Image(bmp.asImageBitmap(), null, m.size((bmp.width / density).dp, (bmp.height / density).dp))
+        }
         "icon" -> {
             val sizeDp = n.size * s
             val density = LocalDensity.current.density
@@ -274,7 +284,7 @@ private fun PNode(n: Node, spec: WidgetSpec, s: Float, base: Modifier, inherited
             val fmt = remember(pattern) {
                 runCatching { SimpleDateFormat(pattern, Locale.getDefault()) }.getOrElse { SimpleDateFormat("HH:mm", Locale.getDefault()) }
             }
-            PText(fmt.format(Date(now)), n, s, m, inherited)
+            PText(fmt.format(Date(now)).let { if (n.upper) it.uppercase() else it }, n, s, m, inherited)
         }
 
         "progress" -> {

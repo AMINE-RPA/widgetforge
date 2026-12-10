@@ -185,6 +185,7 @@
         case "week": { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); return String(Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)); }
         case "year": return String(d.getFullYear());
         case "greeting": return greeting();
+        case "weekday": return d.toLocaleDateString(LOCALE, { weekday: "short" }).replace(".", "").slice(0, 3).toUpperCase();
       }
       return all;
     });
@@ -332,7 +333,13 @@
         el.className = "wf-text wf-clock";
         el.dataset.format = n.format || (n.type === "clock" ? "HH:mm" : "EEEE d MMMM");
         el.textContent = formatDate(el.dataset.format, new Date());
-        el.style.cssText = fontCss(n, s) + "white-space:nowrap;line-height:1;";
+        el.style.cssText = fontCss(n, s) + "white-space:nowrap;line-height:1;" + (n.upper ? "text-transform:uppercase;letter-spacing:.12em;" : "");
+        break;
+      case "vtext":
+        el = document.createElement("div");
+        el.className = "wf-text";
+        el.textContent = expand(n.text, counter, n.upper);
+        el.style.cssText = fontCss(n, s) + "writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;line-height:1;letter-spacing:.04em;";
         break;
       case "progress": {
         const h = (n.height ?? 6) * s;

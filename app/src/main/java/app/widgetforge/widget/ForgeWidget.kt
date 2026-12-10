@@ -27,6 +27,7 @@ import app.widgetforge.render.SunArc
 import app.widgetforge.render.DayNight
 import app.widgetforge.render.Icons
 import app.widgetforge.render.Dots
+import app.widgetforge.render.VText
 import app.widgetforge.render.Glass
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
@@ -204,9 +205,9 @@ private fun textAlign(a: String?) = when (a) {
     else -> TextAlign.Start
 }
 
-private fun clockLayout(font: String?, weight: String?): Int = when (font) {
+private fun clockLayout(font: String?, weight: String?, upper: Boolean = false): Int = when (font) {
     "serif" -> R.layout.tc_serif
-    "mono" -> R.layout.tc_mono
+    "mono" -> if (upper) R.layout.tc_mono_caps else R.layout.tc_mono
     "condensed" -> R.layout.tc_condensed
     else -> when (weight) {
         "thin" -> R.layout.tc_thin
@@ -285,7 +286,7 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
 
         "clock", "date" -> {
             val fmt = n.format ?: if (n.type == "clock") "HH:mm" else "EEEE d MMMM"
-            val rv = RemoteViews(r.context.packageName, clockLayout(n.font, n.weight))
+            val rv = RemoteViews(r.context.packageName, clockLayout(n.font, n.weight, n.upper))
             rv.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, n.size * s)
             rv.setTextColor(R.id.clock, Colors.parse(n.color, Colors.WHITE))
             rv.setCharSequence(R.id.clock, "setFormat24Hour", fmt)
@@ -318,6 +319,24 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
             }
         }
 
+        "vtext" -> {
+            val density = r.context.resources.displayMetrics.density
+            val bmp = VText.bitmap(
+                Dynamic.expand(r.context, n.text.orEmpty(), r.counter, n.upper),
+                n.size * s * density,
+                Colors.parse(n.color, Colors.WHITE),
+                Fonts.family(n.font, n.weight),
+                n.weight == "bold" || n.weight == "black",
+            )
+            if (bmp != null) {
+                Image(
+                    provider = ImageProvider(bmp),
+                    contentDescription = null,
+                    modifier = m.width((bmp.width / density).dp).height((bmp.height / density).dp),
+                    contentScale = ContentScale.FillBounds,
+                )
+            }
+        }
         "icon" -> {
             val sizeDp = n.size * s
             val density = r.context.resources.displayMetrics.density
