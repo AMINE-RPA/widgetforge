@@ -225,6 +225,22 @@ private fun textAlign(a: String?) = when (a) {
     else -> TextAlign.Start
 }
 
+/** Taille (dp) du texte affiché par un TextClock : texte du moment, chiffres remplacés par le plus large, + marge. */
+private fun clockSize(fmt: String, n: Node, s: Float): Pair<Float, Float> {
+    var sample = runCatching { java.text.SimpleDateFormat(fmt, java.util.Locale.getDefault()).format(java.util.Date()) }
+        .getOrDefault("00:00")
+    sample = sample.map { if (it.isDigit()) '0' else it }.joinToString("")
+    if (n.upper) sample = sample.uppercase()
+    val bold = n.weight == "bold" || n.weight == "black"
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = n.size * s
+        typeface = android.graphics.Typeface.create(Fonts.family(n.font, n.weight), if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        if (n.upper && n.font == "mono") letterSpacing = 0.12f
+    }
+    val fm = p.fontMetrics
+    return (p.measureText(sample) * 1.12f + 4f) to ((fm.descent - fm.ascent) * 1.05f)
+}
+
 private fun clockLayout(font: String?, weight: String?, upper: Boolean = false): Int = when (font) {
     "serif" -> R.layout.tc_serif
     "mono" -> if (upper) R.layout.tc_mono_caps else R.layout.tc_mono
@@ -311,7 +327,19 @@ private fun RenderNode(n: Node, r: Ctx, base: GlanceModifier, inheritedAlign: St
             rv.setTextColor(R.id.clock, Colors.parse(n.color, Colors.WHITE))
             rv.setCharSequence(R.id.clock, "setFormat24Hour", fmt)
             rv.setCharSequence(R.id.clock, "setFormat12Hour", fmt)
-            AndroidRemoteViews(remoteViews = rv, modifier = m)
+            val gravity = when (n.align ?: inheritedAlign) {
+                "end", "right" -> android.view.Gravity.END
+                "center" -> android.view.Gravity.CENTER_HORIZONTAL
+                else -> android.view.Gravity.START
+            } or android.view.Gravity.CENTER_VERTICAL
+            rv.setInt(R.id.clock, "setGravity", gravity)
+            // Les lanceurs ne mesurent pas toujours une vue externe : on donne une taille explicite au TextClock.
+            var cm = m
+            if (n.width == null) {
+                val (wDp, hDp) = clockSize(fmt, n, s)
+                cm = cm.width(wDp.dp).height(hDp.dp)
+            }
+            AndroidRemoteViews(remoteViews = rv, modifier = cm)
         }
 
         "progress" -> {
